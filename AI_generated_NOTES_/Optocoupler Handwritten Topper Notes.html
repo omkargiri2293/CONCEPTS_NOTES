@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optocoupler Study Notes - Topper's Handwritten Notebook</title>
+    <!-- Google Fonts for authentic handwritten styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Indie+Flower&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --paper-bg: #fdfbf7;
+            --line-color: #a4c2f4;
+            --margin-line: #ea9999;
+            --blue-ink: #1a3a8a;
+            --blue-ink-light: #2b52b5;
+            --red-marker: #c9182b;
+            --yellow-highlight: rgba(255, 240, 60, 0.55);
+            --green-pen: #1b6b3a;
+            --pencil: #555555;
+        }
+
+        body {
+            background-color: #2c2f33;
+            background-image: radial-gradient(#3b3f45 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Kalam', cursive;
+            color: var(--blue-ink);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Realistic Scanned Notebook Page */
+        .notebook-page {
+            background-color: var(--paper-bg);
+            /* Subtle paper grain & vignette scan effect */
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.6) 60%, rgba(225, 215, 195, 0.45) 100%),
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 31px,
+                    rgba(147, 184, 232, 0.45) 32px
+                );
+            background-size: 100% 100%, 100% 32px;
+            background-position: 0 0, 0 48px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.45),
+                inset 25px 0 35px -15px rgba(0, 0, 0, 0.12),
+                inset -5px 0 15px -5px rgba(0, 0, 0, 0.05);
+            position: relative;
+            max-width: 920px;
+            margin: 28px auto;
+            padding: 52px 36px 56px 76px;
+            border-radius: 3px 10px 10px 3px;
+            line-height: 32px;
+            font-size: 1.12rem;
+            letter-spacing: 0.2px;
+            transition: transform 0.2s ease;
+        }
+
+        /* Double Red Margin Line */
+        .notebook-page::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 58px;
+            width: 4px;
+            border-left: 1.5px solid rgba(217, 83, 79, 0.65);
+            border-right: 1px solid rgba(217, 83, 79, 0.45);
+            pointer-events: none;
+        }
+
+        /* Binder Punch Holes */
+        .punch-holes {
+            position: absolute;
+            left: 16px;
+            top: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 60px 0;
+            pointer-events: none;
+        }
+        .hole {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #2c2f33;
+            box-shadow: inset 2px 3px 5px rgba(0,0,0,0.7), 0 1px 1px rgba(255,255,255,0.8);
+        }
+
+        /* Top Header Box on Page */
+        .page-meta {
+            position: absolute;
+            top: 12px;
+            right: 28px;
+            border: 1.5px solid rgba(217, 83, 79, 0.6);
+            border-radius: 6px;
+            padding: 2px 12px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 0.9rem;
+            color: var(--red-marker);
+            line-height: 1.2;
+            background: rgba(255,255,255,0.4);
+            transform: rotate(-0.8deg);
+        }
+
+        /* Red Marker Headings */
+        .red-chapter {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            font-size: 2.35rem;
+            color: var(--red-marker);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            line-height: 1.15;
+            text-shadow: 0.5px 0.5px 0px rgba(150, 10, 20, 0.25);
+            display: inline-block;
+            border-bottom: 3px solid var(--red-marker);
+            padding-bottom: 2px;
+            margin-bottom: 8px;
+            transform: rotate(-0.4deg);
+        }
+
+        .red-heading {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            font-size: 1.75rem;
+            color: var(--red-marker);
+            line-height: 32px;
+            margin-top: 16px;
+            margin-bottom: 4px;
+            display: inline-block;
+            position: relative;
+        }
+
+        .red-subheading {
+            font-family: 'Kalam', cursive;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--red-marker);
+            line-height: 32px;
+            margin-top: 10px;
+            text-decoration: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: rgba(201, 24, 43, 0.45);
+        }
+
+        /* Yellow Highlighter Effect (Organic Marker Stroke) */
+        .hl {
+            background: linear-gradient(104deg, rgba(255,242,40,0) 0.9%, rgba(255,242,40,0.85) 2.4%, rgba(255,242,40,0.65) 5.8%, rgba(255,242,40,0.75) 93%, rgba(255,242,40,0.4) 98%, rgba(255,242,40,0) 100%);
+            padding: 1px 5px;
+            border-radius: 4px;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+            font-weight: 700;
+        }
+
+        .hl-pink {
+            background: linear-gradient(104deg, rgba(255,160,180,0) 1%, rgba(255,175,195,0.55) 3%, rgba(255,175,195,0.45) 96%, rgba(255,160,180,0) 100%);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        /* Hand-drawn Rough Circle & Underline */
+        .rough-circle {
+            display: inline-block;
+            border: 2px solid var(--red-marker);
+            border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+            padding: 0px 10px;
+            transform: rotate(-1.2deg);
+            box-shadow: 1px 1px 0px rgba(201,24,43,0.2);
+        }
+
+        .rough-box {
+            border: 2px solid var(--blue-ink);
+            border-radius: 8px 14px 6px 12px / 12px 6px 14px 8px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.45);
+            position: relative;
+            margin: 12px 0;
+        }
+
+        .red-box {
+            border: 2.2px solid var(--red-marker);
+            border-radius: 10px 6px 12px 8px / 8px 12px 6px 10px;
+            padding: 10px 14px;
+            background: rgba(255, 245, 245, 0.55);
+            margin: 12px 0;
+        }
+
+        .formula-box {
+            border: 2px dashed var(--red-marker);
+            background: rgba(255, 250, 205, 0.65);
+            border-radius: 12px;
+            padding: 6px 16px;
+            display: inline-block;
+            font-weight: 700;
+            color: #111;
+            transform: rotate(-0.5deg);
+            margin: 4px 0;
+        }
+
+        /* Sticky Notes / Exam Tips / Margin Doodles */
+        .sticky-tip {
+            background: #fff9b1;
+            border: 1.5px solid #e6d85c;
+            box-shadow: 3px 4px 8px rgba(0,0,0,0.12);
+            padding: 8px 12px;
+            border-radius: 2px 2px 14px 2px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 0.98rem;
+            line-height: 1.35;
+            color: #332b00;
+            transform: rotate(1.4deg);
+            position: relative;
+        }
+        .sticky-tip::before {
+            content: '';
+            position: absolute;
+            top: -7px;
+            left: 35%;
+            width: 45px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.65);
+            border: 1px solid rgba(0,0,0,0.08);
+            transform: rotate(-2deg);
+        }
+
+        .mistake-note {
+            background: #ffe8e8;
+            border-left: 4px solid var(--red-marker);
+            padding: 6px 12px;
+            border-radius: 0 8px 8px 0;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1rem;
+            line-height: 1.35;
+            color: #7a0c18;
+            margin: 8px 0;
+        }
+
+        .memory-trick {
+            background: #e6f7ed;
+            border: 1.5px dashed var(--green-pen);
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1rem;
+            line-height: 1.35;
+            color: #0e4724;
+            margin: 8px 0;
+        }
+
+        /* Handwritten Tables */
+        table.hw-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+        table.hw-table th {
+            border: 1.8px solid var(--red-marker);
+            color: var(--red-marker);
+            background: rgba(201, 24, 43, 0.06);
+            padding: 6px 10px;
+            text-align: left;
+            font-weight: 700;
+        }
+        table.hw-table td {
+            border: 1.5px solid rgba(26, 58, 138, 0.55);
+            padding: 6px 10px;
+            vertical-align: top;
+        }
+
+        /* Natural handwriting micro-imperfections */
+        .wobble-1 { transform: rotate(-0.35deg); }
+        .wobble-2 { transform: rotate(0.3deg); }
+        .crossed-out {
+            text-decoration: line-through;
+            text-decoration-color: var(--blue-ink);
+            text-decoration-thickness: 2px;
+            opacity: 0.65;
+            font-size: 0.95em;
+        }
+
+        /* Margin Annotations */
+        .margin-tag {
+            position: absolute;
+            left: 6px;
+            width: 48px;
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            font-size: 0.95rem;
+            line-height: 1.05;
+            color: var(--red-marker);
+            text-align: center;
+            transform: rotate(-8deg);
+        }
+
+        /* Print optimization */
+        @media print {
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .notebook-page {
+                box-shadow: none !important;
+                margin: 0 auto 20px auto !important;
+                page-break-after: always;
+                border: 1px solid #ddd;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .notebook-page {
+                padding: 48px 18px 44px 54px;
+                margin: 14px 8px;
+                font-size: 1rem;
+            }
+            .notebook-page::before { left: 42px; }
+            .punch-holes { left: 8px; }
+            .hole { width: 16px; height: 16px; }
+            .margin-tag { left: 2px; width: 38px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Floating Study Toolbar (Hidden on Print) -->
+    <div class="no-print sticky top-0 z-50 bg-stone-900/95 backdrop-blur-md text-stone-100 border-b border-stone-700 px-4 py-2.5 shadow-xl">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="text-xl">📓</span>
+                <div>
+                    <h1 class="font-sans font-bold text-sm sm:text-base tracking-wide text-amber-300">Topper's Handwritten Study Notes</h1>
+                    <p class="font-sans text-xs text-stone-400">Optocoupler (Opto-Isolator) • 100% Complete & Scanned Edition</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 font-sans text-xs">
+                <a href="#page-1" class="px-2.5 py-1.5 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600">P.1 Intro & Pins</a>
+                <a href="#page-2" class="px-2.5 py-1.5 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600">P.2 Working & Physics</a>
+                <a href="#page-3" class="px-2.5 py-1.5 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600">P.3 Circuits 1 & 2</a>
+                <a href="#page-4" class="px-2.5 py-1.5 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600">P.4 PC817 & CTR</a>
+                <a href="#page-5" class="px-2.5 py-1.5 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600">P.5 Formulas & Viva</a>
+                <button onclick="window.print()" class="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold shadow flex items-center gap-1 cursor-pointer">
+                    🖨️ Print / Save PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         PAGE 1: TITLE, LEARNING OBJECTIVES, INTRO, BLOCK DIAGRAM & PINOUT
+    ====================================================================== -->
+    <div id="page-1" class="notebook-page">
+        <div class="punch-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">
+            Subject: <b>Electronics Engg.</b><br>
+            Page No: <b>01 / 05</b> ★
+        </div>
+
+        <!-- Cute Margin Doodle: Lightbulb + Spark -->
+        <div class="margin-tag" style="top: 75px;">
+            <svg width="36" height="36" viewBox="0 0 40 40" class="mx-auto">
+                <path d="M14 26 C10 22, 10 12, 20 12 C30 12, 30 22, 26 26 L24 31 L16 31 Z" fill="#fff59d" stroke="#c9182b" stroke-width="2"/>
+                <line x1="16" y1="34" x2="24" y2="34" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="20" y1="4" x2="20" y2="8" stroke="#c9182b" stroke-width="2"/>
+                <line x1="7" y1="12" x2="10" y2="14" stroke="#c9182b" stroke-width="2"/>
+                <line x1="33" y1="12" x2="30" y2="14" stroke="#c9182b" stroke-width="2"/>
+            </svg>
+            IMP!
+        </div>
+
+        <!-- Chapter Header -->
+        <div class="mb-3">
+            <div class="red-chapter">OPTOCOUPLER (OPTO-ISOLATOR)</div>
+            <div class="text-sm font-bold text-red-800 tracking-wide wobble-1">
+                ↳ Working Principle, Internal Construction, Semiconductor Physics, Circuit Design &amp; Calculations
+            </div>
+        </div>
+
+        <!-- Learning Objectives Box -->
+        <div class="rough-box wobble-2">
+            <div class="font-bold text-red-700 underline mb-1">🎯 Learning Objectives (After studying, we can):</div>
+            <ul class="list-disc pl-5 space-y-0.5 text-base">
+                <li>Define an optocoupler &amp; explain why <span class="hl">electrical isolation</span> is required.</li>
+                <li>Identify its pins &amp; understand internal construction.</li>
+                <li>Explain how an <span class="hl">LED controls a phototransistor</span> using light.</li>
+                <li>Understand semiconductor physics behind its operation.</li>
+                <li>Design basic optocoupler circuits &amp; calculate current-limiting resistors using <span class="hl">Ohm's Law</span>.</li>
+                <li>Use a manufacturer's <span class="hl">datasheet</span> for circuit design.</li>
+            </ul>
+        </div>
+
+        <!-- Section 1 -->
+        <div class="red-heading">1. Introduction to Optocouplers</div>
+        <p class="wobble-1">
+            • An <span class="hl">optocoupler</span> is an electronic component that transfers an electrical signal from one circuit to another <span class="rough-circle">using light</span>, while maintaining <span class="hl">electrical isolation</span> between the two circuits.
+        </p>
+        <p>
+            • <b>Also known as:</b> <u>Opto-isolator</u>, <u>Optical isolator</u>, <u>Photo-coupler</u>.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center my-2">
+            <div class="md:col-span-7">
+                <p class="font-bold text-red-700">Two Main Sections inside:</p>
+                <ul class="list-disc pl-5">
+                    <li><b>Input section:</b> An <span class="hl">LED</span> that produces light.</li>
+                    <li><b>Output section:</b> A photosensitive device (<span class="hl">phototransistor</span>) that detects light.</li>
+                </ul>
+                <div class="memory-trick mt-2">
+                    💡 <b>Fundamental Concept:</b> Electrical signal → controls LED → produces light (photons) → activates phototransistor → controls another circuit!
+                </div>
+            </div>
+            <!-- Hand-drawn Circuit Symbol Diagram -->
+            <div class="md:col-span-5 rough-box text-center">
+                <div class="text-xs font-bold text-red-700 mb-1">Fig 1.1: Optocoupler Circuit Symbol</div>
+                <svg viewBox="0 0 260 135" class="w-full h-auto">
+                    <!-- Dashed Package Box -->
+                    <rect x="65" y="15" width="130" height="105" rx="8" fill="none" stroke="#c9182b" stroke-width="2" stroke-dasharray="5,4"/>
+                    <!-- Input LED -->
+                    <line x1="20" y1="40" x2="95" y2="40" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <line x1="95" y1="40" x2="95" y2="52" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <polygon points="83,52 107,52 95,72" fill="rgba(26,58,138,0.15)" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <line x1="83" y1="72" x2="107" y2="72" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <line x1="95" y1="72" x2="95" y2="95" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <line x1="20" y1="95" x2="95" y2="95" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <!-- Light Arrows -->
+                    <line x1="112" y1="56" x2="138" y2="63" stroke="#c9182b" stroke-width="2"/>
+                    <polygon points="138,63 131,58 132,65" fill="#c9182b"/>
+                    <line x1="112" y1="68" x2="138" y2="75" stroke="#c9182b" stroke-width="2"/>
+                    <polygon points="138,75 131,70 132,77" fill="#c9182b"/>
+                    <!-- Output Phototransistor -->
+                    <line x1="148" y1="48" x2="148" y2="88" stroke="#1a3a8a" stroke-width="3"/>
+                    <line x1="148" y1="58" x2="172" y2="40" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <line x1="172" y1="40" x2="235" y2="40" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <line x1="148" y1="78" x2="172" y2="95" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <polygon points="172,95 162,92 167,85" fill="#1a3a8a"/>
+                    <line x1="172" y1="95" x2="235" y2="95" stroke="#1a3a8a" stroke-width="2.2"/>
+                    <!-- Labels -->
+                    <text x="15" y="33" font-family="Kalam" font-size="11" fill="#c9182b" font-weight="bold">1 (A+)</text>
+                    <text x="15" y="110" font-family="Kalam" font-size="11" fill="#c9182b" font-weight="bold">2 (K-)</text>
+                    <text x="200" y="33" font-family="Kalam" font-size="11" fill="#c9182b" font-weight="bold">4 (C)</text>
+                    <text x="200" y="110" font-family="Kalam" font-size="11" fill="#c9182b" font-weight="bold">3 (E)</text>
+                    <text x="102" y="114" font-family="Kalam" font-size="10" fill="#1a3a8a">Optical Gap</text>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Section 1.1 -->
+        <div class="red-subheading">1.1 Why do we use an optocoupler?</div>
+        <p>
+            • If two circuits are connected directly, a <span class="hl-pink">voltage spike, electrical noise, or fault</span> in one circuit can damage/affect the other. Optocoupler prevents direct electrical conduction!
+        </p>
+
+        <table class="hw-table">
+            <thead>
+                <tr>
+                    <th style="width: 32%;">Advantage</th>
+                    <th>Explanation</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><b>1. Electrical isolation</b></td><td><span class="hl">No direct conductive connection</span> between input &amp; output.</td></tr>
+                <tr><td><b>2. Noise protection</b></td><td>Helps prevent electrical noise from transferring between circuits.</td></tr>
+                <tr><td><b>3. Spike protection</b></td><td>Protects low-voltage control electronics from disturbances on the other side.</td></tr>
+                <tr><td><b>4. Different voltage levels</b></td><td>Input &amp; output can operate using <span class="hl">separate power supplies</span>.</td></tr>
+                <tr><td><b>5. Signal transfer</b></td><td>Transfers ON/OFF signals safely through light.</td></tr>
+                <tr><td><b>6. Circuit control</b></td><td>Can control an external transistor or other switching stage.</td></tr>
+            </tbody>
+        </table>
+
+        <div class="mistake-note">
+            ⚠️ <b>IMPORTANT / Common Mistake:</b> An optocoupler provides <span class="hl">galvanic isolation</span> ONLY when circuit layout, component ratings, PCB spacing &amp; power arrangements preserve that isolation. It does <u>not</u> automatically protect against every surge or overvoltage!
+        </div>
+
+        <!-- Section 1.2 Basic Block Diagram -->
+        <div class="red-subheading">1.2 Basic Block Diagram</div>
+        <div class="my-2 overflow-x-auto">
+            <svg viewBox="0 0 760 115" class="w-full h-auto min-w-[540px]">
+                <!-- Box 1: Input Circuit -->
+                <rect x="8" y="20" width="145" height="72" rx="10" fill="#eef4ff" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="80" y="42" text-anchor="middle" font-family="Kalam" font-size="13" font-weight="bold" fill="#c9182b">Input Circuit</text>
+                <text x="80" y="60" text-anchor="middle" font-family="Kalam" font-size="11.5" fill="#1a3a8a">Switch / Control signal</text>
+                <text x="80" y="77" text-anchor="middle" font-family="Kalam" font-size="11.5" fill="#1a3a8a">→ Electrical current</text>
+                <!-- Arrow 1 -->
+                <line x1="153" y1="56" x2="188" y2="56" stroke="#c9182b" stroke-width="2.2"/>
+                <polygon points="188,56 180,51 180,61" fill="#c9182b"/>
+                <!-- Box 2: Internal LED -->
+                <rect x="190" y="20" width="150" height="72" rx="10" fill="#fff9db" stroke="#c9182b" stroke-width="2"/>
+                <text x="265" y="42" text-anchor="middle" font-family="Kalam" font-size="13" font-weight="bold" fill="#c9182b">Internal LED</text>
+                <text x="265" y="62" text-anchor="middle" font-family="Kalam" font-size="11.5" fill="#1a3a8a">Electrical energy</text>
+                <text x="265" y="79" text-anchor="middle" font-family="Kalam" font-size="11.5" font-weight="bold" fill="#1a3a8a">→ Light energy</text>
+                <!-- Optical Barrier Dashed Line -->
+                <line x1="378" y1="6" x2="378" y2="108" stroke="#c9182b" stroke-width="2" stroke-dasharray="4,4"/>
+                <text x="378" y="106" text-anchor="middle" font-family="Kalam" font-size="10" fill="#c9182b" font-weight="bold">Optical Path (Photons)</text>
+                <!-- Wavy Photon Arrow -->
+                <path d="M342 52 Q355 44, 368 52 T394 52 L412 52" fill="none" stroke="#e67e22" stroke-width="2.5"/>
+                <polygon points="414,52 406,47 406,57" fill="#e67e22"/>
+                <!-- Box 3: Phototransistor -->
+                <rect x="416" y="20" width="155" height="72" rx="10" fill="#fff9db" stroke="#c9182b" stroke-width="2"/>
+                <text x="493" y="42" text-anchor="middle" font-family="Kalam" font-size="13" font-weight="bold" fill="#c9182b">Phototransistor</text>
+                <text x="493" y="62" text-anchor="middle" font-family="Kalam" font-size="11.5" fill="#1a3a8a">Light energy →</text>
+                <text x="493" y="79" text-anchor="middle" font-family="Kalam" font-size="11.5" font-weight="bold" fill="#1a3a8a">Electrical response</text>
+                <!-- Arrow 3 -->
+                <line x1="571" y1="56" x2="603" y2="56" stroke="#c9182b" stroke-width="2.2"/>
+                <polygon points="603,56 595,51 595,61" fill="#c9182b"/>
+                <!-- Box 4: Output Circuit -->
+                <rect x="605" y="20" width="145" height="72" rx="10" fill="#eef4ff" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="677" y="42" text-anchor="middle" font-family="Kalam" font-size="13" font-weight="bold" fill="#c9182b">Output Circuit</text>
+                <text x="677" y="60" text-anchor="middle" font-family="Kalam" font-size="11.5" fill="#1a3a8a">Output current →</text>
+                <text x="677" y="77" text-anchor="middle" font-family="Kalam" font-size="11.5" fill="#1a3a8a">Load / LED / Control</text>
+            </svg>
+        </div>
+
+        <!-- Section 2: Physical Structure & Pin ID -->
+        <div class="red-heading">2. Physical Structure &amp; Pin Identification (4-Pin DIP)</div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-7">
+                <div class="red-subheading">2.1 Pin Configuration (e.g., PC817 DIP-4)</div>
+                <table class="hw-table">
+                    <thead>
+                        <tr>
+                            <th>Pin</th>
+                            <th>Terminal</th>
+                            <th>Function</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><b>1</b></td><td><span class="hl">Anode (+)</span></td><td>Positive terminal of internal LED</td></tr>
+                        <tr><td><b>2</b></td><td><span class="hl">Cathode (-)</span></td><td>Negative terminal of internal LED</td></tr>
+                        <tr><td><b>3</b></td><td><span class="hl">Emitter (E)</span></td><td>Output phototransistor emitter</td></tr>
+                        <tr><td><b>4</b></td><td><span class="hl">Collector (C)</span></td><td>Output phototransistor collector</td></tr>
+                    </tbody>
+                </table>
+                <p class="text-sm mt-1">
+                    • <b>Pin ID:</b> A small <span class="hl">circular indentation or dot</span> on the package marks <b>Pin 1</b>. Part number printed on body identifies the exact datasheet.
+                </p>
+            </div>
+
+            <!-- Hand-drawn DIP-4 IC & Internal Construction Diagram -->
+            <div class="md:col-span-5 rough-box text-center">
+                <div class="text-xs font-bold text-red-700 mb-1">Fig 2.1: DIP-4 Pinout &amp; Internal Structure</div>
+                <svg viewBox="0 0 250 165" class="w-full h-auto">
+                    <!-- Top View IC Chip -->
+                    <rect x="65" y="12" width="120" height="62" rx="5" fill="#4a4e54" stroke="#111" stroke-width="2"/>
+                    <!-- Notch & Pin 1 Dot -->
+                    <path d="M65 35 A8 8 0 0 1 65 51" fill="#fdfbf7" stroke="#111" stroke-width="1.5"/>
+                    <circle cx="80" cy="62" r="4" fill="#fff"/>
+                    <text x="125" y="47" text-anchor="middle" font-family="Kalam" font-size="14" fill="#fff" font-weight="bold">PC817</text>
+                    <!-- Pins -->
+                    <rect x="82" y="74" width="12" height="14" fill="#bdc3c7" stroke="#111"/>
+                    <rect x="156" y="74" width="12" height="14" fill="#bdc3c7" stroke="#111"/>
+                    <rect x="82" y="0" width="12" height="12" fill="#bdc3c7" stroke="#111"/>
+                    <rect x="156" y="0" width="12" height="12" fill="#bdc3c7" stroke="#111"/>
+                    <text x="64" y="88" font-family="Kalam" font-size="11" fill="#c9182b" font-weight="bold">Pin 1 (A)</text>
+                    <text x="172" y="88" font-family="Kalam" font-size="11" fill="#c9182b" font-weight="bold">Pin 2 (K)</text>
+                    <text x="58" y="11" font-family="Kalam" font-size="11" fill="#1a3a8a" font-weight="bold">Pin 4 (C)</text>
+                    <text x="172" y="11" font-family="Kalam" font-size="11" fill="#1a3a8a" font-weight="bold">Pin 3 (E)</text>
+
+                    <!-- Internal Cross Section -->
+                    <rect x="25" y="102" width="200" height="55" rx="8" fill="#f8f9fa" stroke="#c9182b" stroke-width="1.8"/>
+                    <rect x="38" y="114" width="52" height="30" rx="4" fill="#ffe3e3" stroke="#c9182b" stroke-width="1.5"/>
+                    <text x="64" y="133" text-anchor="middle" font-family="Kalam" font-size="10.5" fill="#c9182b" font-weight="bold">IR LED</text>
+                    <!-- Optical gap -->
+                    <line x1="94" y1="124" x2="148" y2="124" stroke="#f39c12" stroke-width="2" stroke-dasharray="3,2"/>
+                    <line x1="94" y1="134" x2="148" y2="134" stroke="#f39c12" stroke-width="2" stroke-dasharray="3,2"/>
+                    <text x="122" y="115" text-anchor="middle" font-family="Kalam" font-size="9" fill="#1a3a8a">Optical Gap</text>
+                    <!-- Phototransistor -->
+                    <rect x="152" y="114" width="60" height="30" rx="4" fill="#e7f5ff" stroke="#1a3a8a" stroke-width="1.5"/>
+                    <text x="182" y="128" text-anchor="middle" font-family="Kalam" font-size="9.5" fill="#1a3a8a" font-weight="bold">Photo-</text>
+                    <text x="182" y="139" text-anchor="middle" font-family="Kalam" font-size="9.5" fill="#1a3a8a" font-weight="bold">transistor</text>
+                </svg>
+            </div>
+        </div>
+
+        <div class="red-subheading">2.2 Internal Construction (4 Parts)</div>
+        <p>
+            1) <b>IR or Visible LED</b> (Transmitter) &nbsp; 2) <b>Optical transmission gap</b> &nbsp; 3) <b>Phototransistor</b> (Receiver) &nbsp; 4) <b>Insulating enclosure</b>.
+            <br>↳ Light travels internally from LED to phototransistor, but <span class="hl">electrons DO NOT flow directly</span> from input to output!
+            <br>↳ <i>Remember:</i> Always verify pin numbering against exact datasheet; don't assume all 4-pin optocouplers have identical pinouts.
+        </p>
+    </div>
+
+    <!-- =====================================================================
+         PAGE 2: WORKING PRINCIPLE, TRANSISTOR COMPARISON & SEMICONDUCTOR PHYSICS
+    ====================================================================== -->
+    <div id="page-2" class="notebook-page">
+        <div class="punch-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">
+            Topic: <b>Working &amp; Physics</b><br>
+            Page No: <b>02 / 05</b> ★
+        </div>
+
+        <div class="margin-tag" style="top: 90px;">
+            ★ V.IMP<br>Exam Q!
+        </div>
+
+        <!-- Section 3 -->
+        <div class="red-heading">3. Working Principle of an Optocoupler</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-1">
+            <div class="rough-box">
+                <div class="font-bold text-red-700 underline">3.1 Input LED OFF Condition:</div>
+                <ul class="list-disc pl-5 text-base space-y-0.5">
+                    <li>No sufficient forward current through internal LED.</li>
+                    <li>LED emits <b>no light</b> → phototransistor receives no light.</li>
+                    <li>Phototransistor remains in <span class="hl">OFF (near-cutoff) state</span>.</li>
+                    <li>Collector current <b>I<sub>C</sub> ≈ 0</b> (except tiny leakage current).</li>
+                </ul>
+            </div>
+            <div class="rough-box">
+                <div class="font-bold text-green-800 underline">3.2 Input LED ON Condition:</div>
+                <ul class="list-disc pl-5 text-base space-y-0.5">
+                    <li>Forward voltage applied → current flows through LED.</li>
+                    <li>LED <span class="hl">emits photons</span> → photons reach phototransistor.</li>
+                    <li>Phototransistor responds to light &amp; <span class="hl">starts conducting</span>.</li>
+                    <li>Current flows through output circuit &amp; connected load.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 3.3 & 3.4 Side by side tables -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 my-2">
+            <div class="md:col-span-5">
+                <div class="red-subheading">3.3 Switching Sequence</div>
+                <table class="hw-table text-sm">
+                    <thead>
+                        <tr><th>Input LED</th><th>Phototransistor</th><th>Output Load</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><b>OFF</b></td><td>OFF (approx.)</td><td><b>OFF</b></td></tr>
+                        <tr><td><b>ON</b></td><td>Conducting</td><td><b>ON</b> (if designed properly)</td></tr>
+                    </tbody>
+                </table>
+                <div class="sticky-tip mt-2">
+                    📌 <b>Key Concept:</b> Input LED controls output phototransistor through <u>light</u>, NOT direct electrical connection!
+                </div>
+            </div>
+            <div class="md:col-span-7">
+                <div class="red-subheading">3.4 Normal Transistor vs Phototransistor</div>
+                <table class="hw-table text-sm">
+                    <thead>
+                        <tr><th>Normal Transistor (BJT)</th><th>Phototransistor</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Controlled by <b>base current/voltage</b></td><td>Controlled by <span class="hl">incident light</span></td></tr>
+                        <tr><td>Has Base, Collector &amp; Emitter</td><td>Common version has <b>Collector &amp; Emitter</b></td></tr>
+                        <tr><td>Electrical control signal</td><td><b>Optical control signal</b></td></tr>
+                        <tr><td>Direct electrical base connection</td><td><span class="hl">No external base connection</span> required</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 4: Semiconductor Physics -->
+        <div class="red-heading">4. Semiconductor Physics Behind Operation</div>
+        
+        <!-- Band Diagram SVG + Conductors/Insulators/Semiconductors -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center my-1">
+            <div class="md:col-span-7 space-y-1">
+                <p><b>4.1 Conductors</b> (e.g., Copper, Aluminium, Silver): Current flows easily; valence &amp; conduction bands overlap / available states allow easy electron movement.</p>
+                <p><b>4.2 Insulators</b> (e.g., Rubber, Glass, Plastic, Ceramic): Resists current; electrons strongly bound; <span class="hl-pink">energy gap (E<sub>g</sub>) is very large</span>.</p>
+                <p><b>4.3 Semiconductors</b> (e.g., Silicon, Germanium): Conductivity lies between conductor &amp; insulator; <span class="hl">smaller energy gap</span>; external energy like <b>light</b> generates mobile charge carriers.</p>
+            </div>
+            <div class="md:col-span-5 rough-box text-center">
+                <div class="text-xs font-bold text-red-700">Fig 4.1: Energy Band Theory</div>
+                <svg viewBox="0 0 250 125" class="w-full h-auto">
+                    <!-- Conductor -->
+                    <rect x="12" y="25" width="55" height="35" fill="#d0ebff" stroke="#1a3a8a" stroke-width="1.5"/>
+                    <rect x="12" y="50" width="55" height="35" fill="#ffe3e3" stroke="#c9182b" stroke-width="1.5" fill-opacity="0.7"/>
+                    <text x="39" y="102" text-anchor="middle" font-family="Kalam" font-size="10" font-weight="bold" fill="#1a3a8a">Conductor</text>
+                    <text x="39" y="114" text-anchor="middle" font-family="Kalam" font-size="9" fill="#c9182b">(Overlap)</text>
+
+                    <!-- Semiconductor -->
+                    <rect x="96" y="20" width="55" height="30" fill="#d0ebff" stroke="#1a3a8a" stroke-width="1.5"/>
+                    <text x="123" y="38" text-anchor="middle" font-family="Kalam" font-size="9" fill="#1a3a8a">CB</text>
+                    <line x1="123" y1="64" x2="123" y2="51" stroke="#c9182b" stroke-width="1.5"/>
+                    <polygon points="123,50 120,55 126,55" fill="#c9182b"/>
+                    <rect x="96" y="65" width="55" height="30" fill="#ffe3e3" stroke="#c9182b" stroke-width="1.5"/>
+                    <text x="123" y="83" text-anchor="middle" font-family="Kalam" font-size="9" fill="#c9182b">VB</text>
+                    <text x="123" y="108" text-anchor="middle" font-family="Kalam" font-size="10" font-weight="bold" fill="#1a3a8a">Semicond.</text>
+                    <text x="123" y="119" text-anchor="middle" font-family="Kalam" font-size="9" fill="#c9182b">(Small Gap)</text>
+
+                    <!-- Insulator -->
+                    <rect x="180" y="12" width="55" height="24" fill="#d0ebff" stroke="#1a3a8a" stroke-width="1.5"/>
+                    <text x="207" y="58" text-anchor="middle" font-family="Kalam" font-size="9" fill="#c9182b">Large Gap</text>
+                    <rect x="180" y="72" width="55" height="24" fill="#ffe3e3" stroke="#c9182b" stroke-width="1.5"/>
+                    <text x="207" y="108" text-anchor="middle" font-family="Kalam" font-size="10" font-weight="bold" fill="#1a3a8a">Insulator</text>
+                </svg>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-1">
+            <div class="p-2 border border-blue-800/40 rounded-lg bg-white/40">
+                <b class="text-red-700">4.4 N-Type Semiconductor:</b>
+                <br>• Doped with <b>donor impurities</b> (Phosphorus, Arsenic).
+                <br>• Majority carriers: <span class="hl">Electrons</span> | Minority: Holes.
+            </div>
+            <div class="p-2 border border-blue-800/40 rounded-lg bg-white/40">
+                <b class="text-red-700">4.5 P-Type Semiconductor:</b>
+                <br>• Doped with <b>acceptor impurities</b> (Boron, Aluminium).
+                <br>• Majority carriers: <span class="hl">Holes</span> | Minority: Electrons.
+            </div>
+        </div>
+
+        <p class="mt-1">
+            <b>4.6 Formation of a PN Junction:</b> P-type &amp; N-type joined → electrons diffuse (N→P), holes diffuse (P→N) → recombination near junction → <span class="hl">depletion region</span> forms → internal electric field creates a <b>potential barrier</b> opposing further majority diffusion.
+        </p>
+
+        <!-- 4.7 Photoelectric Effect & 4.8 Turn-off -->
+        <div class="red-box mt-2">
+            <div class="font-bold text-red-700 text-lg">4.7 Photoelectric Effect in a Phototransistor (Central Principle!)</div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <div class="md:col-span-8">
+                    <p class="text-base">
+                        1. Internal LED emits photons → reach phototransistor semiconductor region.
+                        <br>2. If photon energy is sufficient, <span class="hl">electron-hole pairs are generated</span>.
+                        <br>3. Internal electric field separates these carriers → resulting <span class="hl">photocurrent produces collector current (I<sub>C</sub>)</span>.
+                    </p>
+                    <div class="formula-box mt-1">
+                        Photon Energy: &nbsp; E<sub>photon</sub> = h·f = (h·c) / λ
+                    </div>
+                    <span class="text-xs ml-2">(h = Planck's const, f = freq, c = speed of light, λ = wavelength)</span>
+                </div>
+                <div class="md:col-span-4 text-xs bg-amber-50 p-2 rounded border border-amber-400">
+                    <b>Tech Note:</b> Photons generate <u>electron-hole pairs</u> inside the phototransistor structure; it's not simply electrons knocked across a single PN barrier.
+                </div>
+            </div>
+        </div>
+
+        <p class="text-base">
+            <b>4.8 Why does output stop when LED turns OFF?</b> Photon generation stops → no illumination → photogenerated carriers recombine or are collected → photocurrent drops → output transistor returns towards <b>OFF state</b>.
+        </p>
+    </div>
+
+    <!-- =====================================================================
+         PAGE 3: CIRCUIT DESIGN FUNDAMENTALS, CIRCUIT 1 (LDR) & CIRCUIT 2 (IR)
+    ====================================================================== -->
+    <div id="page-3" class="notebook-page">
+        <div class="punch-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">
+            Topic: <b>Design &amp; Circuits 1, 2</b><br>
+            Page No: <b>03 / 05</b> ★
+        </div>
+
+        <div class="margin-tag" style="top: 85px;">
+            📐 Solve<br>Step-by-Step!
+        </div>
+
+        <!-- Section 5 -->
+        <div class="red-heading">5. Circuit Design Fundamentals</div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start my-1">
+            <div class="md:col-span-6 space-y-1">
+                <p><b>5.1 Ohm's Law:</b> <span class="formula-box">V = I · R &nbsp;⇒&nbsp; R = V / I</span> (V in Volts, I in Amps, R in Ω)</p>
+                <p><b>5.2 LED Series Resistor Formula:</b></p>
+                <div class="formula-box text-lg">
+                    R = (V<sub>S</sub> − V<sub>F</sub>) / I<sub>F</sub>
+                </div>
+                <p class="text-sm">(V<sub>S</sub> = Supply V, V<sub>F</sub> = LED Forward V, I<sub>F</sub> = Desired LED Current)</p>
+                <p><b>5.3 Resistors in Series:</b> <span class="hl">R<sub>T</sub> = R<sub>1</sub> + R<sub>2</sub></span> &nbsp;(e.g., 270 + 22 = <b>292 Ω</b>)</p>
+                <p><b>5.4 Resistor Power Rating:</b> <span class="formula-box">P = V·I = I²R = V²/R</span></p>
+            </div>
+
+            <!-- Worked Example Box -->
+            <div class="md:col-span-6 rough-box">
+                <div class="font-bold text-red-700 underline">✍️ Solved Example (LED Resistor &amp; Power):</div>
+                <p class="text-sm">
+                    <b>Given:</b> V<sub>S</sub> = 9 V, &nbsp;V<sub>F</sub> = 2 V, &nbsp;I<sub>F</sub> = 20 mA = 0.02 A
+                    <br><b>Step 1 (Resistor Voltage):</b> V<sub>R</sub> = 9 − 2 = <b>7 V</b>
+                    <br><b>Step 2 (Resistance):</b> R = 7 / 0.02 = <span class="hl rough-circle">R = 350 Ω</span>
+                    <br><b>Step 3 (Power Dissipation):</b>
+                    <br>P = I²·R = (0.02)² × 350 = <span class="hl">0.14 W</span>
+                    <br>↳ Select a standard <span class="hl">0.25 W (¼ W)</span> resistor (with suitable derating).
+                </p>
+            </div>
+        </div>
+
+        <!-- Section 6: Practical Circuit 1 (LDR + White LED) -->
+        <div class="red-heading">6. Practical Circuit 1 – LDR &amp; White LED</div>
+        <p class="text-base">
+            <b>Objective:</b> Use a white LED to activate an <span class="hl">LDR (Light Dependent Resistor)</span>, which controls a separate red LED circuit.
+            <br><b>Components:</b> Two 9V supplies, White LED (3V, 20mA), Red LED (2V, 20mA), LDR, Resistors (330Ω, 22Ω, 150Ω × 2), Switch, Wires.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center my-1">
+            <!-- LDR Table & Calculations -->
+            <div class="md:col-span-7">
+                <p class="font-bold text-red-700 text-sm">6.2 LDR Resistance vs Light (As light ↑, Resistance ↓):</p>
+                <table class="hw-table text-xs">
+                    <thead>
+                        <tr><th>Light Condition</th><th>Measured Resistance</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Dim light</td><td><b>40 kΩ</b></td></tr>
+                        <tr><td>Covered by 1 hand / 2 hands</td><td><b>4 MΩ</b> / <b>9 MΩ</b></td></tr>
+                        <tr><td>Illuminated by white LED</td><td><span class="hl">66 – 70 Ω</span></td></tr>
+                    </tbody>
+                </table>
+                <div class="text-sm space-y-1 mt-1">
+                    <p><b>6.3 Primary Circuit (White LED):</b> V<sub>S</sub>=9V, V<sub>F</sub>=3V, I=20mA
+                    <br>V<sub>R</sub> = 9 − 3 = 6V ⇒ R<sub>req</sub> = 6 / 0.02 = 300Ω.
+                    <br>Used: 330Ω + 22Ω = <b>352 Ω</b> ⇒ Actual I = 6 / 352 = <span class="hl">17.05 mA</span></p>
+                    <p><b>6.4 Secondary Circuit (Red LED + LDR):</b> V<sub>S</sub>=9V, V<sub>F</sub>=2V, R<sub>LDR</sub>≈70Ω
+                    <br>V = 9 − 2 = 7V ⇒ R<sub>T(req)</sub> = 7 / 0.02 = 350Ω ⇒ R<sub>fixed</sub> = 350 − 70 = 280Ω.
+                    <br>Selected: 150Ω + 150Ω = <b>300 Ω</b> ⇒ R<sub>T</sub> = 300 + 70 = <b>370 Ω</b>
+                    <br>Actual I = 7 / 370 = <span class="hl">18.92 mA</span></p>
+                </div>
+            </div>
+
+            <!-- Hand-drawn Circuit 1 Schematic -->
+            <div class="md:col-span-5 rough-box text-center">
+                <div class="text-xs font-bold text-red-700 mb-1">Fig 6.1: Circuit 1 (White LED → LDR)</div>
+                <svg viewBox="0 0 260 150" class="w-full h-auto">
+                    <!-- Primary Loop -->
+                    <text x="45" y="15" text-anchor="middle" font-family="Kalam" font-size="10" fill="#c9182b" font-weight="bold">Primary (9V)</text>
+                    <rect x="15" y="22" width="75" height="110" fill="none" stroke="#1a3a8a" stroke-width="1.8"/>
+                    <rect x="4" y="65" width="22" height="16" fill="#fff" stroke="#1a3a8a" stroke-width="1.5"/>
+                    <text x="15" y="77" text-anchor="middle" font-family="Kalam" font-size="9" fill="#1a3a8a">9V</text>
+                    <!-- Resistor -->
+                    <rect x="35" y="16" width="32" height="12" fill="#fff9db" stroke="#1a3a8a" stroke-width="1.5"/>
+                    <text x="51" y="13" text-anchor="middle" font-family="Kalam" font-size="8.5" fill="#1a3a8a">352Ω</text>
+                    <!-- White LED -->
+                    <polygon points="82,65 98,65 90,82" fill="#fff59d" stroke="#c9182b" stroke-width="1.8"/>
+                    <text x="90" y="94" text-anchor="middle" font-family="Kalam" font-size="8.5" fill="#c9182b">W-LED</text>
+
+                    <!-- Light Arrows + Tape note -->
+                    <line x1="103" y1="70" x2="142" y2="70" stroke="#f39c12" stroke-width="2" stroke-dasharray="3,2"/>
+                    <polygon points="144,70 137,66 137,74" fill="#f39c12"/>
+                    <text x="124" y="62" text-anchor="middle" font-family="Kalam" font-size="8.5" fill="#c9182b">Light</text>
+                    <text x="124" y="112" text-anchor="middle" font-family="Kalam" font-size="8" fill="#555">[Black Tape]</text>
+
+                    <!-- Secondary Loop -->
+                    <text x="200" y="15" text-anchor="middle" font-family="Kalam" font-size="10" fill="#c9182b" font-weight="bold">Secondary (9V)</text>
+                    <rect x="160" y="22" width="80" height="110" fill="none" stroke="#1a3a8a" stroke-width="1.8"/>
+                    <!-- LDR -->
+                    <circle cx="160" cy="72" r="13" fill="#e6f7ed" stroke="#1b6b3a" stroke-width="1.8"/>
+                    <text x="160" y="75" text-anchor="middle" font-family="Kalam" font-size="8.5" font-weight="bold" fill="#1b6b3a">LDR</text>
+                    <!-- 300 ohm -->
+                    <rect x="184" y="16" width="32" height="12" fill="#fff9db" stroke="#1a3a8a" stroke-width="1.5"/>
+                    <text x="200" y="13" text-anchor="middle" font-family="Kalam" font-size="8.5" fill="#1a3a8a">300Ω</text>
+                    <!-- Red LED -->
+                    <polygon points="232,65 248,65 240,82" fill="#ffc9c9" stroke="#c9182b" stroke-width="1.8"/>
+                    <text x="240" y="94" text-anchor="middle" font-family="Kalam" font-size="8.5" fill="#c9182b">R-LED</text>
+                    <text x="240" y="115" text-anchor="middle" font-family="Kalam" font-size="9" fill="#1a3a8a">9V</text>
+                </svg>
+                <div class="text-xs text-left text-red-800 mt-1">
+                    <b>Limitation:</b> Ambient light activates LDR! Black electrical tape is needed; unreliable in uncontrolled lighting.
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 7: Practical Circuit 2 (IR Emitter & Receiver) -->
+        <div class="red-heading">7. Practical Circuit 2 – IR Emitter &amp; IR Receiver</div>
+        <p class="text-base">
+            <b>Objective:</b> Replace LDR &amp; white LED with <span class="hl">Infrared (IR) emitter &amp; receiver</span> to avoid visible room-light interference.
+            <br>• <b>IR Light Facts:</b> Wavelength longer than visible red light; invisible to human eyes, but <span class="hl">phone cameras can detect near-IR</span> (used in TV remotes!).
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-1 text-sm">
+            <div class="rough-box">
+                <b class="text-red-700">7.3 Primary Circuit Calculation:</b>
+                <br>• V<sub>S</sub> = 9V, &nbsp;V<sub>IR</sub> = 1.2V, &nbsp;V<sub>RedLED</sub> = 2V, &nbsp;I = 20mA
+                <br>• V<sub>LED(total)</sub> = 1.2 + 2 = <b>3.2 V</b>
+                <br>• V<sub>R</sub> = 9 − 3.2 = <b>5.8 V</b> ⇒ R<sub>req</sub> = 5.8 / 0.02 = <b>290 Ω</b>
+                <br>• Selected: 270Ω + 22Ω = <b>292 Ω</b> ⇒ I = 5.8 / 292 = <span class="hl">19.86 mA</span>
+            </div>
+            <div class="rough-box">
+                <b class="text-red-700">7.4 Secondary Circuit Calculation:</b>
+                <br>• V<sub>S</sub> = 9V, &nbsp;V<sub>IR_rx</sub> = 1.4V, &nbsp;V<sub>RedLED</sub> = 2V, &nbsp;I = 20mA
+                <br>• V<sub>R</sub> = 9 − 2 − 1.4 = <b>5.6 V</b>
+                <br>• R<sub>req</sub> = 5.6 / 0.02 = <span class="hl">280 Ω</span>
+                <br>• Selected: 270Ω + 10Ω = <span class="hl">280 Ω</span> (exact!)
+            </div>
+        </div>
+        <p class="text-sm">
+            <b>7.5 Working &amp; Distinction:</b> Press switch → primary red LED glows + IR emitter sends invisible IR → IR receiver detects &amp; conducts → secondary red LED glows. <i>Note:</i> Separate components (needs optical alignment; sunlight/IR background can still interfere).
+        </p>
+    </div>
+
+    <!-- =====================================================================
+         PAGE 4: PRACTICAL CIRCUIT 3 (PC817), DATASHEET & CTR
+    ====================================================================== -->
+    <div id="page-4" class="notebook-page">
+        <div class="punch-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">
+            Topic: <b>PC817 &amp; Datasheet</b><br>
+            Page No: <b>04 / 05</b> ★
+        </div>
+
+        <div class="margin-tag" style="top: 85px;">
+            🔥 MAIN<br>CIRCUIT!
+        </div>
+
+        <!-- Section 8: Practical Circuit 3 - PC817 -->
+        <div class="red-heading">8. Practical Circuit 3 – PC817 Optocoupler (Main Circuit)</div>
+        <p class="text-base">
+            <b>8.1 What is PC817?</b> A standard 4-pin phototransistor-output optocoupler (LED input + phototransistor output in one enclosed package).
+            <br>• <b>Transcript Working Specs:</b> Input LED V<sub>F</sub> = <span class="hl">1.2 V</span>, &nbsp;Input I<sub>F</sub> = <span class="hl">20 mA</span>, &nbsp;Max Collector Current I<sub>C(max)</sub> = <span class="hl">50 mA</span>.
+        </p>
+
+        <!-- Hand-drawn Complete PC817 Circuit Diagram -->
+        <div class="rough-box my-2">
+            <div class="text-xs font-bold text-red-700 text-center mb-1">Fig 8.1: Complete PC817 Practical Control Circuit (Primary + Secondary)</div>
+            <svg viewBox="0 0 680 185" class="w-full h-auto">
+                <!-- Primary Side (Left) -->
+                <text x="115" y="16" text-anchor="middle" font-family="Kalam" font-size="12" font-weight="bold" fill="#c9182b">PRIMARY SIDE (Input)</text>
+                <!-- 9V Battery -->
+                <line x1="35" y1="30" x2="35" y2="85" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="22" y1="85" x2="48" y2="85" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="28" y1="93" x2="42" y2="93" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="22" y1="101" x2="48" y2="101" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="28" y1="109" x2="42" y2="109" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="35" y1="109" x2="35" y2="160" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="12" y="102" font-family="Kalam" font-size="11" font-weight="bold" fill="#1a3a8a">9V</text>
+
+                <!-- Switch -->
+                <line x1="35" y1="30" x2="70" y2="30" stroke="#1a3a8a" stroke-width="2"/>
+                <circle cx="72" cy="30" r="3" fill="#1a3a8a"/>
+                <line x1="72" y1="30" x2="96" y2="19" stroke="#c9182b" stroke-width="2.2"/>
+                <circle cx="100" cy="30" r="3" fill="#1a3a8a"/>
+                <text x="85" y="15" text-anchor="middle" font-family="Kalam" font-size="10" fill="#c9182b">Switch</text>
+
+                <!-- Resistor 292 ohm -->
+                <line x1="100" y1="30" x2="120" y2="30" stroke="#1a3a8a" stroke-width="2"/>
+                <rect x="120" y="22" width="52" height="16" rx="3" fill="#fff9db" stroke="#1a3a8a" stroke-width="1.8"/>
+                <text x="146" y="34" text-anchor="middle" font-family="Kalam" font-size="10" font-weight="bold" fill="#1a3a8a">292 Ω</text>
+                <text x="146" y="16" text-anchor="middle" font-family="Kalam" font-size="9" fill="#555">(270+22Ω)</text>
+                <line x1="172" y1="30" x2="210" y2="30" stroke="#1a3a8a" stroke-width="2"/>
+
+                <!-- Red Indicator LED -->
+                <line x1="210" y1="30" x2="210" y2="55" stroke="#1a3a8a" stroke-width="2"/>
+                <polygon points="198,55 222,55 210,73" fill="#ffc9c9" stroke="#c9182b" stroke-width="2"/>
+                <line x1="198" y1="73" x2="222" y2="73" stroke="#c9182b" stroke-width="2"/>
+                <text x="172" y="67" font-family="Kalam" font-size="9.5" fill="#c9182b" font-weight="bold">Red LED</text>
+                <text x="172" y="78" font-family="Kalam" font-size="9" fill="#1a3a8a">(2V)</text>
+                <line x1="210" y1="73" x2="210" y2="92" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="210" y1="92" x2="265" y2="92" stroke="#1a3a8a" stroke-width="2"/>
+
+                <!-- Return Line Primary -->
+                <line x1="35" y1="160" x2="265" y2="160" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="265" y1="142" x2="265" y2="160" stroke="#1a3a8a" stroke-width="2"/>
+
+                <!-- CENTER: PC817 Package -->
+                <rect x="255" y="45" width="170" height="125" rx="10" fill="#fff" stroke="#c9182b" stroke-width="2.5" stroke-dasharray="6,3"/>
+                <text x="340" y="63" text-anchor="middle" font-family="Kalam" font-size="13" font-weight="bold" fill="#c9182b">PC817 IC</text>
+                <!-- Pin 1 & 2 Internal LED -->
+                <text x="263" y="86" font-family="Kalam" font-size="10" font-weight="bold" fill="#c9182b">1</text>
+                <line x1="265" y1="92" x2="292" y2="92" stroke="#1a3a8a" stroke-width="2"/>
+                <polygon points="282,92 302,92 292,112" fill="#ffe3e3" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="282" y1="112" x2="302" y2="112" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="292" y1="112" x2="292" y2="142" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="265" y1="142" x2="292" y2="142" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="263" y="138" font-family="Kalam" font-size="10" font-weight="bold" fill="#c9182b">2</text>
+                <text x="292" y="156" text-anchor="middle" font-family="Kalam" font-size="9" fill="#1a3a8a">VF=1.2V</text>
+
+                <!-- Photons -->
+                <line x1="312" y1="98" x2="345" y2="105" stroke="#e67e22" stroke-width="2.2"/>
+                <polygon points="345,105 338,100 339,107" fill="#e67e22"/>
+                <line x1="312" y1="112" x2="345" y2="119" stroke="#e67e22" stroke-width="2.2"/>
+                <polygon points="345,119 338,114 339,121" fill="#e67e22"/>
+
+                <!-- Pin 4 & 3 Phototransistor -->
+                <line x1="358" y1="92" x2="358" y2="136" stroke="#1a3a8a" stroke-width="3"/>
+                <line x1="358" y1="102" x2="385" y2="85" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="385" y1="85" x2="415" y2="85" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="410" y="79" font-family="Kalam" font-size="10" font-weight="bold" fill="#c9182b">4 (C)</text>
+                <line x1="358" y1="124" x2="385" y2="142" stroke="#1a3a8a" stroke-width="2"/>
+                <polygon points="385,142 375,139 380,132" fill="#1a3a8a"/>
+                <line x1="385" y1="142" x2="415" y2="142" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="410" y="137" font-family="Kalam" font-size="10" font-weight="bold" fill="#c9182b">3 (E)</text>
+                <text x="388" y="156" text-anchor="middle" font-family="Kalam" font-size="9" fill="#1a3a8a">VCE≈2V</text>
+
+                <!-- Secondary Side (Right) -->
+                <text x="560" y="16" text-anchor="middle" font-family="Kalam" font-size="12" font-weight="bold" fill="#c9182b">SECONDARY SIDE (Isolated Output)</text>
+                <line x1="415" y1="85" x2="465" y2="85" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="465" y1="85" x2="465" y2="30" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="465" y1="30" x2="495" y2="30" stroke="#1a3a8a" stroke-width="2"/>
+
+                <!-- Output Red LED -->
+                <polygon points="495,20 495,40 513,30" fill="#ffc9c9" stroke="#c9182b" stroke-width="2"/>
+                <line x1="513" y1="20" x2="513" y2="40" stroke="#c9182b" stroke-width="2"/>
+                <text x="504" y="15" text-anchor="middle" font-family="Kalam" font-size="9.5" fill="#c9182b" font-weight="bold">Out LED (2V)</text>
+
+                <!-- Output Resistor 250 ohm -->
+                <line x1="513" y1="30" x2="540" y2="30" stroke="#1a3a8a" stroke-width="2"/>
+                <rect x="540" y="22" width="52" height="16" rx="3" fill="#fff9db" stroke="#1a3a8a" stroke-width="1.8"/>
+                <text x="566" y="34" text-anchor="middle" font-family="Kalam" font-size="10" font-weight="bold" fill="#1a3a8a">250 Ω</text>
+                <text x="566" y="16" text-anchor="middle" font-family="Kalam" font-size="9" fill="#555">(100+150Ω)</text>
+                <line x1="592" y1="30" x2="635" y2="30" stroke="#1a3a8a" stroke-width="2"/>
+
+                <!-- Secondary 9V Battery -->
+                <line x1="635" y1="30" x2="635" y2="85" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="622" y1="85" x2="648" y2="85" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="628" y1="93" x2="642" y2="93" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="622" y1="101" x2="648" y2="101" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="628" y1="109" x2="642" y2="109" stroke="#1a3a8a" stroke-width="2.5"/>
+                <line x1="635" y1="109" x2="635" y2="160" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="653" y="102" font-family="Kalam" font-size="11" font-weight="bold" fill="#1a3a8a">9V</text>
+
+                <!-- Return Line Secondary (Isolated Ground!) -->
+                <line x1="415" y1="142" x2="465" y2="142" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="465" y1="142" x2="465" y2="160" stroke="#1a3a8a" stroke-width="2"/>
+                <line x1="465" y1="160" x2="635" y2="160" stroke="#1a3a8a" stroke-width="2"/>
+                <text x="550" y="175" text-anchor="middle" font-family="Kalam" font-size="9.5" fill="#c9182b" font-weight="bold">Separate Ground (Galvanic Isolation)</text>
+            </svg>
+        </div>
+
+        <!-- 8.2 & 8.3 Calculations -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-1 text-sm">
+            <div class="rough-box">
+                <b class="text-red-700 underline">8.2 Primary Circuit Design:</b>
+                <br>• V<sub>S</sub> = 9V, &nbsp;V<sub>F(internal)</sub> = 1.2V, &nbsp;V<sub>RedLED</sub> = 2V, &nbsp;I = 20mA
+                <br>• V<sub>LED(total)</sub> = 1.2 + 2 = <b>3.2 V</b>
+                <br>• V<sub>R</sub> = 9 − 3.2 = <b>5.8 V</b> ⇒ R = 5.8 / 0.02 = <b>290 Ω</b>
+                <br>• Selected: 270Ω + 22Ω = <b>292 Ω</b> ⇒ I = 5.8 / 292 = <span class="hl">19.86 mA</span>
+            </div>
+            <div class="rough-box">
+                <b class="text-red-700 underline">8.3 Secondary Circuit Design:</b>
+                <br>• V<sub>S</sub> = 9V, &nbsp;V<sub>RedLED</sub> = 2V, &nbsp;I<sub>C</sub> = 20mA, &nbsp;V<sub>CE</sub> = <b>2 V</b> (from graph)
+                <br>• Total drop: V = 2 + 2 = <b>4 V</b> ⇒ V<sub>R</sub> = 9 − 4 = <b>5 V</b>
+                <br>• R = 5 / 0.02 = <span class="hl rough-circle">250 Ω</span> (Selected: 100Ω + 150Ω = <b>250 Ω</b>)
+            </div>
+        </div>
+
+        <p class="text-sm">
+            <b>8.4 Why Output Resistor is Necessary:</b> Limits collector current I<sub>C</sub>, protects phototransistor &amp; LED from overcurrent damage, and sets operating point.
+            <br><b>8.5 Working:</b> Switch ON → internal LED emits light → phototransistor detects light &amp; conducts C-to-E → output red LED turns ON. Switch OFF → LED stops → output turns OFF.
+            <br><span class="text-xs text-red-800"><i>*Design Note:</i> V<sub>CE</sub> = 2V is read from a specific datasheet curve at I<sub>C</sub> = 20mA; actual V<sub>CE</sub> depends on I<sub>C</sub>, I<sub>F</sub>, temperature &amp; CTR.</span>
+        </p>
+
+        <!-- Section 9: Datasheet Interpretation & CTR -->
+        <div class="red-heading">9. Datasheet Interpretation &amp; CTR</div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+            <div class="md:col-span-6">
+                <table class="hw-table text-xs">
+                    <thead>
+                        <tr><th>Symbol</th><th>Meaning</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><b>V<sub>F</sub> / I<sub>F</sub></b></td><td>Input LED forward voltage / forward current</td></tr>
+                        <tr><td><b>V<sub>CEO</sub></b></td><td>Collector-emitter breakdown voltage (base open)</td></tr>
+                        <tr><td><b>I<sub>C</sub> / V<sub>CE</sub></b></td><td>Collector current / Collector-emitter voltage</td></tr>
+                        <tr><td><b>CTR</b></td><td><span class="hl">Current Transfer Ratio</span></td></tr>
+                        <tr><td><b>P<sub>C</sub> / V<sub>iso</sub></b></td><td>Collector power dissipation / Isolation voltage rating</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="md:col-span-6 red-box">
+                <div class="font-bold text-red-700">9.1 Current Transfer Ratio (CTR) ★</div>
+                <div class="formula-box text-base">
+                    CTR = (I<sub>C</sub> / I<sub>F</sub>) × 100%
+                </div>
+                <p class="text-sm mt-1">
+                    <b>Example:</b> If I<sub>F</sub> = 10 mA &amp; I<sub>C</sub> = 5 mA:
+                    <br>CTR = (5 / 10) × 100 = <span class="hl rough-circle">CTR = 50%</span>
+                    <br>↳ Output current is 50% of input current. Always check min CTR!
+                    <br><b>9.2 Graph Method (I<sub>C</sub> vs V<sub>CE</sub>):</b> Locate 20mA on I<sub>C</sub> axis → find curve for I<sub>F</sub> → read V<sub>CE</sub> on x-axis.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         PAGE 5: COMPARISON, APPLICATIONS, PRECAUTIONS, FORMULAS, VIVA & SUMMARY
+    ====================================================================== -->
+    <div id="page-5" class="notebook-page">
+        <div class="punch-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">
+            Topic: <b>Revision &amp; Viva Bank</b><br>
+            Page No: <b>05 / 05</b> ★
+        </div>
+
+        <div class="margin-tag" style="top: 85px;">
+            🏆 TOPPER<br>CHEAT SHEET
+        </div>
+
+        <!-- Section 10: Comparison Table -->
+        <div class="red-heading">10. Comparison of the Three Practical Circuits</div>
+        <table class="hw-table text-xs">
+            <thead>
+                <tr>
+                    <th>Feature</th>
+                    <th>Circuit 1: LDR</th>
+                    <th>Circuit 2: IR</th>
+                    <th>Circuit 3: PC817</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><b>Light source / Receiver</b></td><td>White LED / LDR</td><td>IR LED / IR receiver</td><td>Internal LED / Phototransistor</td></tr>
+                <tr><td><b>Visible to human eye?</b></td><td>Yes</td><td>No</td><td>No external visibility</td></tr>
+                <tr><td><b>Ambient-light sensitivity</b></td><td><b>High</b> (needs tape)</td><td>Affected by IR background</td><td><span class="hl">Enclosed internal optical path</span></td></tr>
+                <tr><td><b>Integrated package?</b></td><td>No</td><td>No</td><td><span class="hl">Yes (Single DIP-4 IC)</span></td></tr>
+                <tr><td><b>Electrical isolation?</b></td><td>Not guaranteed alone</td><td>Not guaranteed alone</td><td><span class="hl">Yes, within specified ratings</span></td></tr>
+                <tr><td><b>Main use</b></td><td>Light detection</td><td>Optical signal detection</td><td><b>Isolated electronic control</b></td></tr>
+            </tbody>
+        </table>
+
+        <!-- Section 11 & 12: Applications & Precautions -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-1 text-sm">
+            <div class="rough-box">
+                <div class="font-bold text-red-700 underline">11. Applications of Optocouplers:</div>
+                <ul class="list-disc pl-5 space-y-0.5">
+                    <li><b>Microcontroller input isolation</b> (e.g., 3.3V MCU controlling high-voltage circuit without sharing ground!).</li>
+                    <li>Industrial control systems &amp; <b>PLC I/O interfaces</b>.</li>
+                    <li><b>SMPS</b> feedback &amp; control circuits.</li>
+                    <li>Motor control, Relay/switching &amp; Power electronics isolation.</li>
+                    <li>Communication interfaces.</li>
+                </ul>
+            </div>
+            <div class="rough-box">
+                <div class="font-bold text-red-700 underline">12. Important Design Precautions:</div>
+                <ul class="list-disc pl-5 space-y-0.5">
+                    <li>Connect input LED with <b>correct polarity</b> &amp; series resistor.</li>
+                    <li>Never exceed max I<sub>F</sub> or max I<sub>C</sub>; verify resistor wattage.</li>
+                    <li>Verify <b>CTR</b>, pinout, switching speed &amp; temp effects in datasheet.</li>
+                    <li>Check isolation voltage, PCB <span class="hl">creepage &amp; clearance</span>.</li>
+                    <li><b>DO NOT connect input &amp; output grounds</b> if galvanic isolation is needed!</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Section 13: Formula Sheet -->
+        <div class="red-heading">13. Important Formula Sheet</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 my-1 text-center text-sm">
+            <div class="formula-box">V = I · R<br><span class="text-xs font-normal">(Ohm's Law)</span></div>
+            <div class="formula-box">R = (V<sub>S</sub> − V<sub>F</sub>)/I<sub>F</sub><br><span class="text-xs font-normal">(LED Resistor)</span></div>
+            <div class="formula-box">R<sub>T</sub> = R<sub>1</sub> + R<sub>2</sub><br><span class="text-xs font-normal">(Series R)</span></div>
+            <div class="formula-box">P = V·I = I²R<br><span class="text-xs font-normal">(Power Rating)</span></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-center text-sm mb-2">
+            <div class="formula-box">CTR = (I<sub>C</sub> / I<sub>F</sub>) × 100% &nbsp;<span class="text-xs font-normal">(Current Transfer Ratio)</span></div>
+            <div class="formula-box">E = h·f = h·c / λ &nbsp;<span class="text-xs font-normal">(Photon Energy)</span></div>
+        </div>
+
+        <!-- Section 14: Viva & Interview Questions -->
+        <div class="red-heading">14. Top 15 Viva &amp; Interview Questions (Rapid Fire)</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-xs leading-5">
+            <div>
+                <p><b>Q1. What is an optocoupler?</b> Transfers signals between two electrically isolated circuits using light.</p>
+                <p><b>Q2. Other names?</b> Opto-isolator, optical isolator, photocoupler.</p>
+                <p><b>Q3. Two main parts inside PC817?</b> An LED and a phototransistor.</p>
+                <p><b>Q4. Why is electrical isolation important?</b> Prevents direct conduction &amp; protects sensitive electronics from disturbances.</p>
+                <p><b>Q5. How does phototransistor turn ON?</b> Light from internal LED generates charge carriers, allowing I<sub>C</sub> to flow.</p>
+                <p><b>Q6. When input LED turns OFF?</b> Illumination stops; I<sub>C</sub> falls towards OFF-state leakage level.</p>
+                <p><b>Q7. Why use a resistor with LED?</b> Limits forward current &amp; prevents damage.</p>
+                <p><b>Q8. What is an LDR?</b> Light-dependent resistor whose resistance decreases as light intensity increases.</p>
+            </div>
+            <div>
+                <p><b>Q9. Why IR in Circuit 2?</b> Invisible to human eyes; avoids ordinary visible-light interference.</p>
+                <p><b>Q10. What is CTR?</b> Ratio of output collector current to input LED current in %: (I<sub>C</sub>/I<sub>F</sub>)×100%.</p>
+                <p><b>Q11. Different power supplies allowed?</b> Yes, provided the isolation barrier is maintained.</p>
+                <p><b>Q12. Why consult datasheet?</b> To verify pinout, V<sub>F</sub>, current limits, CTR, speed &amp; isolation ratings.</p>
+                <p><b>Q13. LDR circuit vs PC817?</b> LDR senses external light; PC817 transfers signals via enclosed optical path with isolation.</p>
+                <p><b>Q14. Does it amplify signals?</b> Not a linear amplifier; provides light-controlled output current governed by CTR.</p>
+                <p><b>Q15. Main limitation?</b> Speed &amp; output current limited by phototransistor traits, CTR, load &amp; temp.</p>
+            </div>
+        </div>
+
+        <!-- Section 15: Quick Revision One-Page Summary Box -->
+        <div class="red-box mt-3 bg-yellow-50/80">
+            <div class="font-bold text-red-700 text-lg text-center">
+                ⚡ 15. QUICK REVISION – THE ENTIRE CONCEPT IN ONE SNAPSHOT ⚡
+            </div>
+            <div class="text-center font-bold text-base my-1">
+                <span class="hl">OPTOCOUPLER = ELECTRICAL SIGNAL → LIGHT (Photons) → ELECTRICAL RESPONSE</span>
+            </div>
+            <p class="text-sm text-center">
+                <b>Input:</b> LED &nbsp;|&nbsp; <b>Transmission:</b> Photons &nbsp;|&nbsp; <b>Output:</b> Phototransistor &nbsp;|&nbsp; <b>Purpose:</b> Galvanic Isolation &nbsp;|&nbsp; <b>Key Param:</b> CTR &nbsp;|&nbsp; <b>IC:</b> PC817
+                <br><b>Working:</b> Input LED ON → Light emitted → Phototransistor receives light &amp; conducts → Output load ON. (LED OFF → Output OFF).
+                <br><b>Final Takeaway:</b> Essential interface in embedded &amp; industrial electronics allowing one circuit to control another while maintaining <span class="hl">galvanic isolation</span>!
+            </p>
+        </div>
+    </div>
+
+</body>
+</html>

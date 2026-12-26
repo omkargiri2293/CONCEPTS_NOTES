@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oscillator Circuits - Topper's Handwritten Study Notes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Realistic Handwriting & Marker Styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Realistic Scanned Paper & Notebook Styling */
+        :root {
+            --paper-bg: #fcfaf2;
+            --line-color: #cbd5e1;
+            --margin-line: #f87171;
+            --gel-blue: #1e3a8a;
+            --gel-blue-light: #1d4ed8;
+            --marker-red: #b91c1c;
+            --highlighter-yellow: rgba(254, 240, 138, 0.75);
+            --sticky-yellow: #fef08a;
+            --sticky-pink: #fbcfe8;
+            --sticky-blue: #bae6fd;
+        }
+
+        body {
+            background-color: #27272a;
+            background-image: radial-gradient(#3f3f46 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Kalam', cursive;
+            color: var(--gel-blue);
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Notebook Page Container */
+        .notebook-page {
+            background-color: var(--paper-bg);
+            /* Subtle paper grain & scanned lighting vignette */
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4) 0%, rgba(226, 218, 198, 0.35) 100%),
+                linear-gradient(to right, rgba(248, 113, 113, 0.45) 0px, rgba(248, 113, 113, 0.45) 2px, transparent 2px),
+                repeating-linear-gradient(transparent, transparent 31px, var(--line-color) 31px, var(--line-color) 32px);
+            background-size: 100% 100%, 100% 100%, 100% 32px;
+            background-position: 0 0, 68px 0, 0 48px;
+            box-shadow: 
+                0 20px 45px rgba(0, 0, 0, 0.55),
+                inset 12px 0 25px rgba(0, 0, 0, 0.06),
+                inset -4px 0 10px rgba(0, 0, 0, 0.03);
+            position: relative;
+            line-height: 32px;
+            font-size: 1.15rem;
+            letter-spacing: 0.2px;
+            overflow: hidden;
+            border-radius: 4px 12px 12px 4px;
+        }
+
+        /* Spiral Binder Holes on Left */
+        .spiral-holes {
+            position: absolute;
+            left: 14px;
+            top: 32px;
+            bottom: 32px;
+            width: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hole {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #27272a;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.8), 1px 1px 1px rgba(255,255,255,0.7);
+            position: relative;
+        }
+
+        /* Metallic spiral wire illusion */
+        .hole::before {
+            content: '';
+            position: absolute;
+            left: -18px;
+            top: 4px;
+            width: 26px;
+            height: 7px;
+            background: linear-gradient(180deg, #9ca3af 0%, #f3f4f6 45%, #4b5563 100%);
+            border-radius: 4px;
+            transform: rotate(-12deg);
+            box-shadow: 0 2px 3px rgba(0,0,0,0.4);
+        }
+
+        /* Pen & Marker Styles */
+        .red-marker {
+            font-family: 'Caveat', cursive;
+            color: var(--marker-red);
+            font-weight: 700;
+            text-shadow: 0.4px 0.4px 0px rgba(185, 28, 28, 0.25);
+        }
+
+        .blue-gel {
+            font-family: 'Kalam', cursive;
+            color: var(--gel-blue);
+            font-weight: 400;
+        }
+
+        .blue-gel-bold {
+            font-family: 'Kalam', cursive;
+            color: #172554;
+            font-weight: 700;
+        }
+
+        .doodle-font {
+            font-family: 'Shadows Into Light', cursive;
+        }
+
+        /* Realistic Yellow Highlighter */
+        .highlight {
+            background: linear-gradient(104deg, rgba(254, 240, 138, 0) 0.9%, rgba(254, 240, 138, 0.95) 2.4%, rgba(254, 240, 138, 0.65) 5.8%, rgba(254, 240, 138, 0.85) 93%, rgba(254, 240, 138, 0.3) 98%, rgba(254, 240, 138, 0) 100%);
+            padding: 0 5px;
+            margin: 0 -2px;
+            border-radius: 4px 8px 3px 6px;
+            display: inline;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+        }
+
+        /* Hand-drawn Red Circle / Box / Underline */
+        .rough-box {
+            border: 2.5px solid var(--marker-red);
+            border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+            padding: 6px 14px;
+            display: inline-block;
+            background: rgba(254, 240, 138, 0.35);
+            box-shadow: 2px 2px 0px rgba(185, 28, 28, 0.15);
+        }
+
+        .rough-circle {
+            border: 2px solid var(--marker-red);
+            border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
+            padding: 1px 8px;
+            display: inline-block;
+        }
+
+        .red-underline {
+            border-bottom: 2.5px solid var(--marker-red);
+            border-radius: 0 0 40% 20%;
+            padding-bottom: 1px;
+        }
+
+        .wavy-underline {
+            text-decoration: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: var(--marker-red);
+            text-underline-offset: 4px;
+        }
+
+        /* Sticky Notes */
+        .sticky-note {
+            box-shadow: 3px 5px 10px rgba(0,0,0,0.16);
+            border-radius: 2px 2px 14px 2px;
+            position: relative;
+            line-height: 1.35;
+        }
+        .sticky-note::after {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 35%;
+            width: 30%;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(0,0,0,0.06);
+            transform: rotate(-2deg);
+        }
+
+        /* Sketchy Table */
+        .hand-table {
+            border-collapse: collapse;
+            width: 100%;
+            line-height: 1.35;
+        }
+        .hand-table th, .hand-table td {
+            border: 1.8px solid #1e3a8a;
+            padding: 6px 10px;
+        }
+        .hand-table th {
+            background-color: rgba(254, 240, 138, 0.55);
+            color: var(--marker-red);
+            font-family: 'Caveat', cursive;
+            font-size: 1.35rem;
+        }
+
+        /* Handwritten SVG Sketch Filter */
+        svg.sketch {
+            overflow: visible;
+        }
+
+        /* Natural slight tilt variations for realism */
+        .tilt-l { transform: rotate(-0.8deg); }
+        .tilt-r { transform: rotate(0.9deg); }
+        .tilt-slight { transform: rotate(-0.3deg); }
+
+        /* Print optimization */
+        @media print {
+            body {
+                background: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .notebook-page {
+                box-shadow: none !important;
+                margin: 0 !important;
+                page-break-after: always;
+                break-after: page;
+                border-radius: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="py-6 px-2 sm:px-6">
+
+    <!-- Top Floating Control Bar (Hidden on Print) -->
+    <div class="no-print max-w-4xl mx-auto mb-6 bg-zinc-900/90 backdrop-blur-md border border-zinc-700 text-zinc-100 px-4 py-3 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-3 sticky top-3 z-50">
+        <div class="flex items-center gap-2.5">
+            <span class="text-2xl">📓</span>
+            <div>
+                <h1 class="font-sans font-bold text-sm sm:text-base text-amber-300 leading-tight">Topper's Scanned Notebook</h1>
+                <p class="font-sans text-xs text-zinc-400">6 Complete Pages • Blue Gel + Red Marker + Yellow Highlighter</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleRuledLines()" id="lineToggleBtn" class="font-sans text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-xl border border-zinc-600 transition cursor-pointer">
+                📏 Toggle Ruled Lines
+            </button>
+            <button onclick="window.print()" class="font-sans text-xs sm:text-sm bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold px-4 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+                <span>🖨️</span> Save / Print PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 1: INTRODUCTION, ACCURACY EXPERIMENT & 74HC04 RC OSC -->
+    <!-- ========================================================= -->
+    <div class="notebook-page max-w-4xl mx-auto mb-10 pl-20 sm:pl-24 pr-5 sm:pr-10 pt-8 pb-12">
+        <!-- Spiral Holes -->
+        <div class="spiral-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+
+        <!-- Left Margin Doodles -->
+        <div class="hidden sm:flex flex-col items-center absolute left-8 top-28 w-10 text-center select-none opacity-85">
+            <span class="doodle-font text-red-600 text-xs font-bold -rotate-12">V.IMP!</span>
+            <span class="text-xl mt-1">⚡</span>
+            <span class="doodle-font text-blue-800 text-xs mt-28 rotate-6">★ Exam Q</span>
+            <span class="text-lg mt-1">💡</span>
+            <span class="doodle-font text-red-600 text-xs mt-44 -rotate-6">Note!</span>
+            <span class="text-lg">✏️</span>
+        </div>
+
+        <!-- Page Header / Date Box -->
+        <div class="flex flex-wrap justify-between items-start border-b-2 border-red-700/60 pb-2 mb-4">
+            <div>
+                <span class="doodle-font text-sm text-red-700 font-bold tracking-wider uppercase">Unit: Analog & Digital Electronics</span>
+                <h1 class="red-marker text-3xl sm:text-4xl tracking-wide mt-0.5">
+                    CH: OSCILLATOR CIRCUITS 〰️
+                </h1>
+                <p class="blue-gel-bold text-sm sm:text-base text-blue-900 mt-0.5">
+                    Topics: <span class="highlight">RC Oscillator</span> • <span class="highlight">555 Timer Astable</span> • <span class="highlight">Quartz Crystal</span>
+                </p>
+            </div>
+            <div class="border-2 border-blue-900 rounded-lg px-3 py-1 text-xs sm:text-sm bg-white/50 tilt-r leading-tight">
+                <div><span class="red-marker text-base">Date:</span> 21/12/26</div>
+                <div><span class="red-marker text-base">Page:</span> 01 / 06</div>
+            </div>
+        </div>
+
+        <!-- Section 1 -->
+        <div class="mb-5">
+            <h2 class="red-marker text-2xl sm:text-3xl red-underline inline-block mb-2">
+                1. Introduction: Why do we need Oscillators?
+            </h2>
+            <p class="blue-gel">
+                ➔ <span class="red-marker text-xl">Definition:</span> An <span class="highlight blue-gel-bold">oscillator</span> is an electronic circuit that generates a <span class="wavy-underline">repetitive signal</span> <span class="rough-circle blue-gel-bold">without</span> requiring an external timing signal.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-2 items-center">
+                <div class="md:col-span-7">
+                    <p class="blue-gel-bold underline">Key Applications:</p>
+                    <ul class="list-none space-y-0.5 pl-2">
+                        <li>• <span class="highlight">Clock signals</span> for microcontrollers & digital circuits.</li>
+                        <li>• Timing signals for <span class="blue-gel-bold">digital clocks</span>.</li>
+                        <li>• <span class="highlight">Square waves</span> for counters & logic circuits.</li>
+                        <li>• Tones & audio signals.</li>
+                        <li>• Timing references in communication equipment.</li>
+                    </ul>
+                </div>
+                <!-- Hand-drawn Wave Doodle Box -->
+                <div class="md:col-span-5 bg-white/60 border-2 border-dashed border-blue-800 rounded-xl p-2.5 text-center tilt-r">
+                    <div class="red-marker text-lg leading-none mb-1">DC Input ➔ Repetitive Output!</div>
+                    <svg class="sketch w-full h-16" viewBox="0 0 220 60">
+                        <!-- DC Line -->
+                        <line x1="10" y1="35" x2="55" y2="35" stroke="#1e3a8a" stroke-width="2.2" stroke-linecap="round"/>
+                        <text x="15" y="25" font-family="Kalam" font-size="11" fill="#1e3a8a">DC Supply</text>
+                        <!-- Arrow -->
+                        <path d="M 62 35 L 88 35 M 82 30 L 89 35 L 82 40" stroke="#b91c1c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                        <!-- Square Wave -->
+                        <path d="M 98 45 L 98 18 L 118 18 L 118 45 L 138 45 L 138 18 L 158 18 L 158 45 L 178 45 L 178 18 L 198 18 L 198 45" stroke="#1e3a8a" stroke-width="2.2" fill="none" stroke-linejoin="round"/>
+                        <text x="115" y="57" font-family="Kalam" font-size="11" fill="#b91c1c">Continuous Oscillation</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1.1 -->
+        <div class="mb-5">
+            <h3 class="red-marker text-2xl mb-1">1.1 The Accuracy Experiment (1 Hz Target)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div class="md:col-span-7">
+                    <p class="blue-gel">Comparing two circuits designed to generate a <span class="highlight">1 Hz signal</span> (60 pulses/min):</p>
+                    <table class="hand-table my-2 text-sm sm:text-base bg-white/40">
+                        <thead>
+                            <tr>
+                                <th>Circuit Setup</th>
+                                <th>Pulses / Min</th>
+                                <th>Actual Freq.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="blue-gel-bold">Microcontroller (Crystal)</td>
+                                <td class="text-center font-bold">60 pulses</td>
+                                <td class="text-center"><span class="highlight font-bold">1.00 Hz</span> ✅</td>
+                            </tr>
+                            <tr>
+                                <td class="blue-gel-bold">555 Timer (R & C)</td>
+                                <td class="text-center font-bold text-red-700">62 pulses</td>
+                                <td class="text-center"><span class="highlight font-bold text-red-700">1.03 Hz</span> ⚠️</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="blue-gel text-base">
+                        <span class="red-marker text-xl">Why +2 extra cycles?</span><br>
+                        ➔ 555 timer frequency depends on <span class="highlight">actual R & C values</span> (tolerances + temperature drift).<br>
+                        ➔ Microcontroller uses a <span class="blue-gel-bold">quartz crystal</span> whose mechanical resonance is far more stable!
+                    </p>
+                </div>
+
+                <!-- Sticky Note: Exam Tip -->
+                <div class="md:col-span-5 sticky-note bg-yellow-200 p-3.5 tilt-l text-sm sm:text-base border border-yellow-400">
+                    <div class="red-marker text-xl flex items-center gap-1">📌 EXAM TIP:</div>
+                    <p class="blue-gel text-blue-950 mt-1">
+                        Always remember the 3 main oscillator types introduced here:
+                        <br><b>1.</b> RC Oscillator (Logic gates)
+                        <br><b>2.</b> 555 Timer Astable Oscillator
+                        <br><b>3.</b> Quartz Crystal Oscillator
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2 -->
+        <div>
+            <h2 class="red-marker text-2xl sm:text-3xl red-underline inline-block mb-2">
+                2. RC Oscillator Using 74HC04
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div class="md:col-span-7">
+                    <p class="blue-gel">
+                        • <span class="highlight blue-gel-bold">74HC04:</span> A <span class="wavy-underline">hex inverter IC</span> containing <b>6 independent NOT gates</b>.<br>
+                        • <span class="red-marker text-xl">NOT Gate Rule:</span> Reverses logic state! Boolean: <span class="rough-box font-bold">Y = A&#772;</span>
+                    </p>
+                    <p class="blue-gel mt-1">
+                        • <span class="blue-gel-bold">Components:</span> 74HC04 IC, Resistor (R), Capacitor (C), DC supply.<br>
+                        • Uses <span class="highlight">two NOT gates in series</span> + an RC feedback network.
+                    </p>
+                    
+                    <div class="mt-2 bg-blue-50/70 border-l-4 border-red-700 pl-3 py-1 rounded-r">
+                        <span class="red-marker text-xl">Golden Capacitor Principle:</span><br>
+                        A capacitor <span class="highlight">resists sudden changes in voltage</span>:
+                        <div class="text-center my-1">
+                            <span class="rough-box text-lg font-bold">i<sub>C</sub> = C · (dV<sub>C</sub> / dt)</span>
+                        </div>
+                        <span class="text-sm">Instantaneous ΔV would need ∞ current! So V<sub>C</sub> ramps gradually while gate output snaps rapidly.</span>
+                    </div>
+                </div>
+
+                <!-- Hand-Drawn 74HC04 Circuit & Truth Table -->
+                <div class="md:col-span-5 flex flex-col gap-3">
+                    <!-- Truth Table Mini -->
+                    <div class="bg-white/60 border border-blue-900 rounded-lg p-2 text-center text-sm">
+                        <span class="red-marker text-lg">NOT Gate Truth Table</span>
+                        <div class="flex justify-around border-t border-blue-900 mt-1 pt-1 font-bold">
+                            <span>In: 0 (LOW) ➔ Out: 1 (HIGH)</span>
+                        </div>
+                        <div class="flex justify-around font-bold">
+                            <span>In: 1 (HIGH) ➔ Out: 0 (LOW)</span>
+                        </div>
+                    </div>
+
+                    <!-- Hand-drawn Schematic SVG -->
+                    <div class="bg-white/75 border-2 border-blue-900 rounded-xl p-2 text-center shadow-sm">
+                        <div class="red-marker text-lg leading-none mb-1">74HC04 RC Oscillator Circuit</div>
+                        <svg class="sketch w-full h-40" viewBox="0 0 260 155">
+                            <!-- Inverter 1 -->
+                            <polygon points="65,65 65,105 100,85" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+                            <circle cx="105" cy="85" r="4.5" fill="none" stroke="#1e3a8a" stroke-width="2"/>
+                            <text x="70" y="89" font-family="Kalam" font-size="11" fill="#b91c1c" font-weight="bold">U1</text>
+
+                            <!-- Inverter 2 -->
+                            <polygon points="135,65 135,105 170,85" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+                            <circle cx="175" cy="85" r="4.5" fill="none" stroke="#1e3a8a" stroke-width="2"/>
+                            <text x="140" y="89" font-family="Kalam" font-size="11" fill="#b91c1c" font-weight="bold">U2</text>
+
+                            <!-- Connecting wire U1 to U2 -->
+                            <line x1="110" y1="85" x2="135" y2="85" stroke="#1e3a8a" stroke-width="2"/>
+                            <!-- Output wire -->
+                            <line x1="180" y1="85" x2="235" y2="85" stroke="#1e3a8a" stroke-width="2"/>
+                            <text x="205" y="78" font-family="Kalam" font-size="11" fill="#b91c1c" font-weight="bold">OUT</text>
+                            <!-- Mini square wave at OUT -->
+                            <path d="M 210 95 L 210 88 L 218 88 L 218 95 L 226 95 L 226 88" stroke="#b91c1c" stroke-width="1.5" fill="none"/>
+
+                            <!-- Input wire to U1 -->
+                            <line x1="30" y1="85" x2="65" y2="85" stroke="#1e3a8a" stroke-width="2"/>
+
+                            <!-- Resistor R feedback from node between U1 & U2 -->
+                            <line x1="122" y1="85" x2="122" y2="30" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="122" y1="30" x2="95" y2="30" stroke="#1e3a8a" stroke-width="2"/>
+                            <!-- Zigzag resistor -->
+                            <polyline points="95,30 91,24 85,36 79,24 73,36 67,24 63,30" fill="none" stroke="#b91c1c" stroke-width="2.2"/>
+                            <text x="72" y="18" font-family="Kalam" font-size="13" fill="#b91c1c" font-weight="bold">R</text>
+                            <line x1="63" y1="30" x2="30" y2="30" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="30" y1="30" x2="30" y2="85" stroke="#1e3a8a" stroke-width="2"/>
+
+                            <!-- Capacitor C feedback from U2 output -->
+                            <line x1="195" y1="85" x2="195" y2="132" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="195" y1="132" x2="120" y2="132" stroke="#1e3a8a" stroke-width="2"/>
+                            <!-- Capacitor plates -->
+                            <line x1="120" y1="121" x2="120" y2="143" stroke="#b91c1c" stroke-width="2.5"/>
+                            <line x1="112" y1="121" x2="112" y2="143" stroke="#b91c1c" stroke-width="2.5"/>
+                            <text x="111" y="116" font-family="Kalam" font-size="13" fill="#b91c1c" font-weight="bold">C</text>
+                            <line x1="112" y1="132" x2="30" y2="132" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="30" y1="132" x2="30" y2="85" stroke="#1e3a8a" stroke-width="2"/>
+                            <circle cx="30" cy="85" r="3" fill="#1e3a8a"/>
+                            <circle cx="122" cy="85" r="3" fill="#1e3a8a"/>
+                            <circle cx="195" cy="85" r="3" fill="#1e3a8a"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 2: 74HC04 WORKING STEPS & 555 TIMER ASTABLE          -->
+    <!-- ========================================================= -->
+    <div class="notebook-page max-w-4xl mx-auto mb-10 pl-20 sm:pl-24 pr-5 sm:pr-10 pt-8 pb-12">
+        <div class="spiral-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+
+        <!-- Margin Doodles -->
+        <div class="hidden sm:flex flex-col items-center absolute left-8 top-32 w-10 text-center select-none opacity-85">
+            <span class="doodle-font text-red-600 text-xs font-bold -rotate-12">Step-by-Step</span>
+            <span class="text-lg">🔄</span>
+            <span class="doodle-font text-blue-800 text-xs mt-40 rotate-12">555 IC</span>
+            <span class="text-xl">🔥</span>
+            <span class="doodle-font text-red-600 text-xs mt-44 -rotate-6">1/3 & 2/3</span>
+        </div>
+
+        <!-- Page Header -->
+        <div class="flex justify-between items-center border-b-2 border-red-700/60 pb-1 mb-4">
+            <span class="red-marker text-2xl">2.3 Working Principle of 74HC04 RC Oscillator</span>
+            <span class="border-2 border-blue-900 rounded-lg px-3 py-0.5 text-xs sm:text-sm bg-white/50">Page: 02 / 06</span>
+        </div>
+
+        <!-- 6-Step Working Flowchart -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start mb-5">
+            <div class="md:col-span-7 space-y-1">
+                <p><span class="blue-gel-bold text-red-700">Step 1 (Initial):</span> Assume 1st gate output = <span class="highlight">HIGH</span>, 2nd gate output = <span class="highlight">LOW</span>.</p>
+                <p><span class="blue-gel-bold text-red-700">Step 2 (Charging):</span> Capacitor C charges through R ➔ 1st gate input voltage rises gradually.</p>
+                <p><span class="blue-gel-bold text-red-700">Step 3 (Threshold):</span> Input hits inverter threshold ➔ 1st gate flips <b>HIGH→LOW</b>; 2nd gate flips <b>LOW→HIGH</b>.</p>
+                <p><span class="blue-gel-bold text-red-700">Step 4 (Voltage Jump):</span> Since V<sub>C</sub> cannot change instantly, 2nd gate's sudden jump transfers directly to 1st gate's input!</p>
+                <p><span class="blue-gel-bold text-red-700">Step 5 (Discharging):</span> Input voltage decays through R until threshold is hit again ➔ both outputs flip back.</p>
+                <p><span class="blue-gel-bold text-red-700">Step 6 (Loop):</span> Repeats continuously ➔ <span class="highlight">Square-Wave Output</span>!</p>
+            </div>
+
+            <!-- Section 2.5 & 2.6 -->
+            <div class="md:col-span-5 space-y-3">
+                <div class="bg-white/65 border-2 border-blue-900 rounded-xl p-3">
+                    <div class="red-marker text-xl">2.5 Effect of R & C</div>
+                    <div class="text-center my-1">
+                        Time Constant: <span class="rough-box font-bold">τ = R · C</span> (sec)
+                    </div>
+                    <ul class="text-sm space-y-0.5">
+                        <li>• <b>R ↑ or C ↑</b> ➔ Slower charge/discharge ➔ <span class="highlight font-bold">Freq (f) ↓</span></li>
+                        <li>• <b>R ↓ or C ↓</b> ➔ Faster oscillation ➔ <span class="highlight font-bold">Freq (f) ↑</span></li>
+                    </ul>
+                </div>
+
+                <div class="sticky-note bg-pink-100 p-3 border border-pink-300 text-sm tilt-r">
+                    <div class="red-marker text-lg">⚠️ 2.6 Limitation (Common Mistake!):</div>
+                    <p class="blue-gel text-blue-950">
+                        Inverter switching threshold is <b>NOT precisely fixed</b>! It varies with IC manufacturing, V<sub>CC</sub>, temp & tolerances.
+                        <br>➔ <b>Takeaway:</b> Cheap & simple, <span class="red-underline">NOT for accurate timing</span>!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: 555 Timer -->
+        <div class="border-t-2 border-dashed border-red-700/50 pt-4">
+            <h2 class="red-marker text-2xl sm:text-3xl red-underline inline-block mb-2">
+                3. 555 Timer Astable Oscillator (NE555)
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div class="md:col-span-7">
+                    <p class="blue-gel">
+                        • <span class="red-marker text-xl">3.1 Astable Multivibrator:</span> Has <span class="highlight">NO stable output state</span>. Continuously switches between <b>HIGH</b> and <b>LOW</b> without an external trigger.<br>
+                        • <span class="red-marker text-xl">3.2 Components:</span> 555 Timer IC, <span class="blue-gel-bold">R<sub>1</sub>, R<sub>2</sub></span>, timing capacitor <span class="blue-gel-bold">C</span>, DC supply.
+                    </p>
+
+                    <div class="my-2 bg-yellow-100/70 border-2 border-red-700 rounded-xl p-2.5">
+                        <span class="red-marker text-xl">3.3 Internal Reference Voltage Thresholds:</span>
+                        <div class="flex flex-wrap justify-around items-center mt-1 gap-2">
+                            <div class="rough-box bg-white text-center">
+                                Lower: <b>V<sub>L</sub> = (1/3) V<sub>CC</sub></b><br>
+                                <span class="text-xs text-red-700">(For 5V: 5/3 = 1.67 V)</span>
+                            </div>
+                            <div class="rough-box bg-white text-center">
+                                Upper: <b>V<sub>H</sub> = (2/3) V<sub>CC</sub></b><br>
+                                <span class="text-xs text-red-700">(For 5V: 10/3 = 3.33 V)</span>
+                            </div>
+                        </div>
+                        <p class="text-sm text-center mt-1 blue-gel-bold">➔ Capacitor voltage bounces continuously between 1/3 V<sub>CC</sub> and 2/3 V<sub>CC</sub>!</p>
+                    </div>
+
+                    <div class="mt-2">
+                        <span class="red-marker text-xl">3.4 Working Phases:</span>
+                        <ul class="text-base space-y-0.5 pl-1">
+                            <li><b>1. Charging:</b> Out = HIGH, Discharge transistor = OFF. Current flows through <span class="highlight">R<sub>1</sub> + R<sub>2</sub></span> to charge C.</li>
+                            <li><b>2. Upper Threshold (2/3 V<sub>CC</sub>):</b> Upper comparator resets flip-flop ➔ Out = LOW, Discharge transistor = ON.</li>
+                            <li><b>3. Discharging:</b> C discharges ONLY through <span class="highlight">R<sub>2</sub></span> into Pin 7 (R<sub>1</sub> is bypassed!).</li>
+                            <li><b>4. Lower Threshold (1/3 V<sub>CC</sub>):</b> Lower comparator sets flip-flop ➔ Out = HIGH, transistor OFF ➔ Cycle repeats!</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Hand-Drawn 555 Astable Circuit & Waveform -->
+                <div class="md:col-span-5 bg-white/75 border-2 border-blue-900 rounded-xl p-2.5 text-center">
+                    <div class="red-marker text-lg leading-none mb-1">555 Astable Circuit & Waveforms</div>
+                    <svg class="sketch w-full h-64" viewBox="0 0 250 255">
+                        <!-- VCC Rail -->
+                        <line x1="40" y1="18" x2="210" y2="18" stroke="#b91c1c" stroke-width="2.2"/>
+                        <text x="112" y="13" font-family="Kalam" font-size="12" fill="#b91c1c" font-weight="bold">+VCC</text>
+
+                        <!-- 555 IC Box -->
+                        <rect x="115" y="45" width="85" height="95" rx="4" fill="#fefce8" stroke="#1e3a8a" stroke-width="2.2"/>
+                        <text x="142" y="96" font-family="Caveat" font-size="22" fill="#b91c1c" font-weight="bold">NE555</text>
+                        <!-- Pin labels -->
+                        <text x="120" y="68" font-family="Kalam" font-size="10" fill="#1e3a8a">7 (DIS)</text>
+                        <text x="120" y="95" font-family="Kalam" font-size="10" fill="#1e3a8a">6 (THR)</text>
+                        <text x="120" y="122" font-family="Kalam" font-size="10" fill="#1e3a8a">2 (TRG)</text>
+                        <text x="172" y="95" font-family="Kalam" font-size="10" fill="#b91c1c" font-weight="bold">3 OUT</text>
+                        <text x="165" y="57" font-family="Kalam" font-size="9" fill="#1e3a8a">8,4</text>
+                        <text x="168" y="135" font-family="Kalam" font-size="9" fill="#1e3a8a">1 GND</text>
+
+                        <!-- VCC connections to 8,4 and R1 -->
+                        <line x1="175" y1="18" x2="175" y2="45" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <line x1="65" y1="18" x2="65" y2="32" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <!-- R1 Zigzag -->
+                        <polyline points="65,32 59,36 71,41 59,46 71,51 59,56 65,60" fill="none" stroke="#b91c1c" stroke-width="2"/>
+                        <text x="42" y="49" font-family="Kalam" font-size="12" fill="#b91c1c" font-weight="bold">R1</text>
+
+                        <!-- Line from R1 to Pin 7 and R2 -->
+                        <line x1="65" y1="60" x2="65" y2="75" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <line x1="65" y1="65" x2="115" y2="65" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <circle cx="65" cy="65" r="2.5" fill="#1e3a8a"/>
+
+                        <!-- R2 Zigzag -->
+                        <polyline points="65,75 59,79 71,84 59,89 71,94 59,99 65,103" fill="none" stroke="#b91c1c" stroke-width="2"/>
+                        <text x="42" y="92" font-family="Kalam" font-size="12" fill="#b91c1c" font-weight="bold">R2</text>
+
+                        <!-- Line from R2 to Pin 6, 2 and C -->
+                        <line x1="65" y1="103" x2="65" y2="128" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <line x1="65" y1="115" x2="95" y2="115" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <line x1="95" y1="92" x2="95" y2="119" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <line x1="95" y1="92" x2="115" y2="92" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <line x1="95" y1="119" x2="115" y2="119" stroke="#1e3a8a" stroke-width="1.8"/>
+
+                        <!-- Capacitor C -->
+                        <line x1="53" y1="128" x2="77" y2="128" stroke="#b91c1c" stroke-width="2.4"/>
+                        <line x1="53" y1="135" x2="77" y2="135" stroke="#b91c1c" stroke-width="2.4"/>
+                        <text x="40" y="136" font-family="Kalam" font-size="12" fill="#b91c1c" font-weight="bold">C</text>
+                        <line x1="65" y1="135" x2="65" y2="152" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <line x1="175" y1="140" x2="175" y2="152" stroke="#1e3a8a" stroke-width="1.8"/>
+                        <!-- Ground symbols -->
+                        <line x1="55" y1="152" x2="75" y2="152" stroke="#1e3a8a" stroke-width="2"/>
+                        <line x1="59" y1="156" x2="71" y2="156" stroke="#1e3a8a" stroke-width="1.5"/>
+                        <line x1="165" y1="152" x2="185" y2="152" stroke="#1e3a8a" stroke-width="2"/>
+                        <line x1="169" y1="156" x2="181" y2="156" stroke="#1e3a8a" stroke-width="1.5"/>
+
+                        <!-- Output Pin 3 -->
+                        <line x1="200" y1="92" x2="235" y2="92" stroke="#b91c1c" stroke-width="2"/>
+
+                        <!-- Capacitor Voltage Waveform below -->
+                        <line x1="25" y1="180" x2="230" y2="180" stroke="#b91c1c" stroke-width="1" stroke-dasharray="4,3"/>
+                        <text x="2" y="183" font-family="Kalam" font-size="9" fill="#b91c1c">2/3Vcc</text>
+                        <line x1="25" y1="215" x2="230" y2="215" stroke="#b91c1c" stroke-width="1" stroke-dasharray="4,3"/>
+                        <text x="2" y="218" font-family="Kalam" font-size="9" fill="#b91c1c">1/3Vcc</text>
+
+                        <!-- Exponential Charge/Discharge Curve -->
+                        <path d="M 35 215 Q 60 185 85 180 Q 100 205 115 215 Q 140 185 165 180 Q 180 205 195 215" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+                        <text x="52" y="232" font-family="Kalam" font-size="10" fill="#1e3a8a">TH (R1+R2)</text>
+                        <text x="115" y="232" font-family="Kalam" font-size="10" fill="#b91c1c">TL (R2)</text>
+                        <text x="65" y="248" font-family="Kalam" font-size="11" fill="#1e3a8a" font-weight="bold">Capacitor Voltage (Vc)</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 3: 555 FORMULAS, DUTY CYCLE & QUARTZ CRYSTAL         -->
+    <!-- ========================================================= -->
+    <div class="notebook-page max-w-4xl mx-auto mb-10 pl-20 sm:pl-24 pr-5 sm:pr-10 pt-8 pb-12">
+        <div class="spiral-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+
+        <!-- Margin Doodles -->
+        <div class="hidden sm:flex flex-col items-center absolute left-8 top-28 w-10 text-center select-none opacity-85">
+            <span class="doodle-font text-red-600 text-xs font-bold -rotate-12">Memorize!</span>
+            <span class="text-lg">📐</span>
+            <span class="doodle-font text-blue-800 text-xs mt-36 rotate-6">D &gt; 50%</span>
+            <span class="text-lg">💎</span>
+            <span class="doodle-font text-red-600 text-xs mt-40 -rotate-12">Piezo!</span>
+        </div>
+
+        <!-- Page Header -->
+        <div class="flex justify-between items-center border-b-2 border-red-700/60 pb-1 mb-4">
+            <span class="red-marker text-2xl">3.5 555 Timer Formulas & Timing Analysis</span>
+            <span class="border-2 border-blue-900 rounded-lg px-3 py-0.5 text-xs sm:text-sm bg-white/50">Page: 03 / 06</span>
+        </div>
+
+        <!-- 555 Formulas Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center mb-5">
+            <div class="md:col-span-7 space-y-1.5">
+                <p>• <span class="blue-gel-bold">HIGH Time (Charging):</span> <span class="highlight font-bold">T<sub>H</sub> = 0.693 (R<sub>1</sub> + R<sub>2</sub>) C</span></p>
+                <p>• <span class="blue-gel-bold">LOW Time (Discharging):</span> <span class="highlight font-bold">T<sub>L</sub> = 0.693 R<sub>2</sub> C</span></p>
+                <p>• <span class="blue-gel-bold">Total Period (T = T<sub>H</sub> + T<sub>L</sub>):</span> <span class="highlight font-bold">T = 0.693 (R<sub>1</sub> + 2R<sub>2</sub>) C</span></p>
+                <div class="my-2">
+                    <span class="red-marker text-2xl">Standard Astable Frequency (f = 1/T):</span><br>
+                    <div class="rough-box text-xl sm:text-2xl font-bold mt-1">
+                        f ≈ 1.44 / [ (R<sub>1</sub> + 2R<sub>2</sub>) · C ]
+                    </div>
+                </div>
+            </div>
+
+            <div class="md:col-span-5 space-y-3">
+                <div class="bg-white/65 border-2 border-blue-900 rounded-xl p-3">
+                    <div class="red-marker text-xl">3.6 Duty Cycle (D)</div>
+                    <p class="text-sm">Percentage of one complete period where output is HIGH:</p>
+                    <div class="text-center font-bold my-1 text-base">
+                        D = (T<sub>H</sub> / T) × 100 = <span class="highlight">[ (R<sub>1</sub> + R<sub>2</sub>) / (R<sub>1</sub> + 2R<sub>2</sub>) ] × 100</span>
+                    </div>
+                    <p class="text-xs text-red-700 font-bold">★ Note: Standard 555 astable always gives Duty Cycle &gt; 50%!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3.7 & 3.8 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-5">
+            <div class="md:col-span-7 bg-red-50/60 border border-red-300 rounded-xl p-3">
+                <span class="red-marker text-xl">3.7 Why did 555 run faster in the experiment?</span>
+                <p class="text-base mt-0.5">
+                    • Labelled C = <b>10 µF</b>, but actual measured C = <b>9 µF</b> (10% lower!).<br>
+                    • Since <span class="highlight font-bold">f ∝ 1 / C</span>, smaller C ➔ <b>higher frequency</b>!<br>
+                    • Other errors: R tolerance, C tolerance, temp variation, IC traits & V<sub>CC</sub> stability.
+                </p>
+            </div>
+            <div class="md:col-span-5 sticky-note bg-blue-100 p-3 border border-blue-300 text-sm tilt-l">
+                <span class="red-marker text-lg">🎛️ 3.8 Can we adjust frequency?</span>
+                <p class="blue-gel text-blue-950 mt-0.5">
+                    <b>Yes!</b> Use a <span class="highlight">potentiometer</span> to vary R.
+                    <br>⚠️ <i>However</i>, it does NOT fix long-term frequency drift from temperature & component aging!
+                </p>
+            </div>
+        </div>
+
+        <!-- Section 4: Quartz Crystal Oscillator -->
+        <div class="border-t-2 border-dashed border-red-700/50 pt-4">
+            <h2 class="red-marker text-2xl sm:text-3xl red-underline inline-block mb-2">
+                4. Quartz Crystal Oscillator 💎
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div class="md:col-span-7 space-y-1">
+                    <p>• <span class="red-marker text-xl">4.1 Concept:</span> Uses the <span class="highlight blue-gel-bold">mechanical resonance</span> of a quartz crystal to set frequency (determined by physical properties, not R & C!).</p>
+                    <p>• <span class="red-marker text-xl">4.2 Piezoelectric Effect (V.IMP!):</span></p>
+                    <div class="pl-3 border-l-2 border-red-700 text-base">
+                        1. Apply <b>electrical voltage</b> ➔ quartz crystal <b>changes shape</b> slightly.<br>
+                        2. Apply <b>mechanical pressure/deformation</b> ➔ generates an <b>electrical signal</b>.
+                    </div>
+                    <p>• <span class="red-marker text-xl">4.3 Natural Resonant Frequency:</span> Depends on crystal dimensions, thickness, cut/orientation & quartz properties.<br>
+                    ➔ Ex: An <span class="highlight">8 MHz crystal</span> vibrates at <b>f = 8,000,000 Hz</b> (8 million times/sec).</p>
+                    <p>• <span class="red-marker text-xl">4.4 Sustaining Oscillation:</span> Crystal loses energy over time, so an <span class="highlight">amplifier</span> receives its tiny signal, amplifies it, and feeds energy back — <i>just like pushing a swing at the right moment!</i></p>
+                </div>
+
+                <!-- Crystal Symbol, MCU Connection & Swing Analogy Doodle -->
+                <div class="md:col-span-5 space-y-3">
+                    <div class="bg-white/75 border-2 border-blue-900 rounded-xl p-2.5 text-center">
+                        <div class="red-marker text-lg leading-none mb-1">Crystal Symbol & MCU Hookup</div>
+                        <svg class="sketch w-full h-36" viewBox="0 0 240 135">
+                            <!-- MCU Box -->
+                            <rect x="15" y="25" width="75" height="80" rx="4" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2.2"/>
+                            <text x="34" y="62" font-family="Caveat" font-size="22" fill="#b91c1c" font-weight="bold">MCU</text>
+                            <text x="22" y="80" font-family="Kalam" font-size="10" fill="#1e3a8a">(Internal Amp)</text>
+                            <text x="65" y="45" font-family="Kalam" font-size="9" fill="#1e3a8a">XTAL1</text>
+                            <text x="65" y="95" font-family="Kalam" font-size="9" fill="#1e3a8a">XTAL2</text>
+
+                            <!-- Wires to Crystal -->
+                            <line x1="90" y1="42" x2="175" y2="42" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="90" y1="92" x2="175" y2="92" stroke="#1e3a8a" stroke-width="2"/>
+
+                            <!-- Quartz Crystal Symbol -->
+                            <line x1="175" y1="42" x2="175" y2="57" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="163" y1="57" x2="187" y2="57" stroke="#b91c1c" stroke-width="2.2"/>
+                            <rect x="165" y="61" width="20" height="12" fill="#fef08a" stroke="#b91c1c" stroke-width="2"/>
+                            <line x1="163" y1="77" x2="187" y2="77" stroke="#b91c1c" stroke-width="2.2"/>
+                            <line x1="175" y1="77" x2="175" y2="92" stroke="#1e3a8a" stroke-width="2"/>
+                            <text x="193" y="71" font-family="Kalam" font-size="11" fill="#b91c1c" font-weight="bold">Quartz</text>
+
+                            <!-- Load Capacitors C1 & C2 -->
+                            <line x1="125" y1="42" x2="125" y2="55" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <line x1="118" y1="55" x2="132" y2="55" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="118" y1="60" x2="132" y2="60" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="125" y1="60" x2="125" y2="68" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <text x="103" y="62" font-family="Kalam" font-size="9" fill="#1e3a8a">CL1</text>
+
+                            <line x1="125" y1="92" x2="125" y2="104" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <line x1="118" y1="104" x2="132" y2="104" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="118" y1="109" x2="132" y2="109" stroke="#1e3a8a" stroke-width="2"/>
+                            <line x1="125" y1="109" x2="125" y2="120" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <text x="103" y="111" font-family="Kalam" font-size="9" fill="#1e3a8a">CL2</text>
+                            <!-- GND -->
+                            <line x1="118" y1="120" x2="132" y2="120" stroke="#1e3a8a" stroke-width="2"/>
+                        </svg>
+                    </div>
+
+                    <div class="bg-yellow-50 border border-yellow-400 rounded-lg p-2 text-xs sm:text-sm">
+                        <span class="red-marker text-base">🧠 Memory Trick (Swing Analogy):</span>
+                        <p class="blue-gel">Crystal = Child on swing (natural frequency).<br>Amplifier = Parent pushing at the exact right moment to keep it oscillating!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 4: MCU CLOCKS, COMPARISON TABLE & SELECTION GUIDE    -->
+    <!-- ========================================================= -->
+    <div class="notebook-page max-w-4xl mx-auto mb-10 pl-20 sm:pl-24 pr-5 sm:pr-10 pt-8 pb-12">
+        <div class="spiral-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+
+        <!-- Margin Doodles -->
+        <div class="hidden sm:flex flex-col items-center absolute left-8 top-28 w-10 text-center select-none opacity-85">
+            <span class="doodle-font text-red-600 text-xs font-bold -rotate-12">Trap Q!</span>
+            <span class="text-lg">⚠️</span>
+            <span class="doodle-font text-blue-800 text-xs mt-40 rotate-6">Compare</span>
+            <span class="text-lg">📊</span>
+            <span class="doodle-font text-red-600 text-xs mt-44 -rotate-6">Choice!</span>
+        </div>
+
+        <!-- Page Header -->
+        <div class="flex justify-between items-center border-b-2 border-red-700/60 pb-1 mb-4">
+            <span class="red-marker text-2xl">4.5 Crystal in Microcontrollers & Accuracy</span>
+            <span class="border-2 border-blue-900 rounded-lg px-3 py-0.5 text-xs sm:text-sm bg-white/50">Page: 04 / 06</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start mb-5">
+            <div class="md:col-span-7 space-y-1.5">
+                <p>• <span class="blue-gel-bold">MCU Connections:</span> External quartz crystal + <span class="highlight">load capacitors</span> + dedicated MCU oscillator pins (internal amplifier is built inside MCU).</p>
+                <p>• <span class="blue-gel-bold">Clock Uses:</span> Execute instructions, generate timer intervals, periodic interrupts, measure elapsed time & communication timing.</p>
+                <div class="sticky-note bg-pink-100 p-3 border border-pink-400 text-sm sm:text-base my-2">
+                    <span class="red-marker text-xl">🚨 COMMON EXAM TRAP:</span><br>
+                    An <b>8 MHz crystal</b> does <span class="red-underline font-bold">NOT</span> mean CPU executes 8 million instructions/sec! Clock dividers, multipliers, bus architecture & multi-cycle instructions alter instruction rate.
+                </div>
+            </div>
+            <div class="md:col-span-5 bg-white/65 border-2 border-blue-900 rounded-xl p-3">
+                <span class="red-marker text-xl">4.6 Why is a Crystal More Accurate?</span>
+                <p class="text-sm mt-1">
+                    Frequency relies on <span class="highlight">mechanical resonance</span> rather than R-C charging time.
+                </p>
+                <p class="text-sm mt-1.5 font-bold text-red-700">Are crystals 100% immune to drift? NO!</p>
+                <p class="text-xs sm:text-sm">Minor variations still occur due to: Temperature, initial tolerance, load capacitance, aging & PCB parasitic capacitance.</p>
+            </div>
+        </div>
+
+        <!-- Section 5: Master Comparison Table -->
+        <div class="mb-5">
+            <h2 class="red-marker text-2xl sm:text-3xl red-underline inline-block mb-2">
+                5. Comparison of the Three Oscillator Circuits
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="hand-table text-xs sm:text-sm bg-white/55">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>74HC04 RC</th>
+                            <th>555 Timer</th>
+                            <th>Quartz Crystal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-bold text-red-800">Main Principle</td>
+                            <td>RC charge/discharge + inverter switching</td>
+                            <td>RC charge/discharge + defined thresholds</td>
+                            <td><span class="highlight">Mechanical resonance</span> (Piezo)</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-red-800">Components</td>
+                            <td>Logic gates, R, C</td>
+                            <td>555 IC, R<sub>1</sub>, R<sub>2</sub>, C</td>
+                            <td>Quartz crystal + sustaining amp</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-red-800">Freq. Control</td>
+                            <td>R and C</td>
+                            <td>R<sub>1</sub>, R<sub>2</sub> and C</td>
+                            <td>Crystal resonant frequency</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-red-800">Accuracy</td>
+                            <td>Low to moderate</td>
+                            <td>Moderate</td>
+                            <td><span class="highlight font-bold">Generally high</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-red-800">Stability</td>
+                            <td>Depends on threshold & RC</td>
+                            <td>Depends on RC tolerance & IC</td>
+                            <td><span class="highlight font-bold">Generally very good</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-red-800">Cost</td>
+                            <td>Low</td>
+                            <td>Low</td>
+                            <td>Depends on crystal & circuit</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-red-800">Applications</td>
+                            <td>Simple clock signals</td>
+                            <td>LED flashers, tone gen, timers</td>
+                            <td>Digital clocks, MCUs, comms</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 5.1 Selection Guide -->
+        <div>
+            <h3 class="red-marker text-2xl mb-2">5.1 Which Oscillator Should We Choose?</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <div class="bg-white/70 border-2 border-blue-900 rounded-xl p-2.5">
+                    <div class="red-marker text-lg">1. Choose 74HC04 RC</div>
+                    <p>When <span class="highlight">simplicity & low cost</span> matter and exact frequency is not critical.<br><i>Ex: Basic counter clock.</i></p>
+                </div>
+                <div class="bg-white/70 border-2 border-blue-900 rounded-xl p-2.5">
+                    <div class="red-marker text-lg">2. Choose 555 Timer</div>
+                    <p>When <span class="highlight">adjustable timing</span> & pulse control are useful.<br><i>Ex: LED flashers, tones, PWM motor control.</i></p>
+                </div>
+                <div class="bg-white/70 border-2 border-red-700 rounded-xl p-2.5">
+                    <div class="red-marker text-lg">3. Choose Crystal</div>
+                    <p>When <span class="highlight">accuracy & stability</span> are critical.<br><i>Ex: Digital clocks, MCUs, comms.</i></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 5: FORMULA SHEET, SOLVED NUMERICALS & OSCILLOSCOPE   -->
+    <!-- ========================================================= -->
+    <div class="notebook-page max-w-4xl mx-auto mb-10 pl-20 sm:pl-24 pr-5 sm:pr-10 pt-8 pb-12">
+        <div class="spiral-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+
+        <!-- Margin Doodles -->
+        <div class="hidden sm:flex flex-col items-center absolute left-8 top-28 w-10 text-center select-none opacity-85">
+            <span class="doodle-font text-red-600 text-xs font-bold -rotate-12">Cheat Sheet</span>
+            <span class="text-lg">🧮</span>
+            <span class="doodle-font text-blue-800 text-xs mt-40 rotate-6">Solved!</span>
+            <span class="text-lg">✍️</span>
+            <span class="doodle-font text-red-600 text-xs mt-44 -rotate-6">Lab CRO</span>
+        </div>
+
+        <!-- Page Header -->
+        <div class="flex justify-between items-center border-b-2 border-red-700/60 pb-1 mb-4">
+            <span class="red-marker text-2xl">6. Quick Reference Formulas & 7. Solved Examples</span>
+            <span class="border-2 border-blue-900 rounded-lg px-3 py-0.5 text-xs sm:text-sm bg-white/50">Page: 05 / 06</span>
+        </div>
+
+        <!-- Section 6: Quick Formula Box + Unit Conversions -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-5 items-start">
+            <div class="md:col-span-8">
+                <table class="hand-table text-xs sm:text-sm bg-white/60">
+                    <thead>
+                        <tr>
+                            <th>Concept</th>
+                            <th>Formula</th>
+                            <th>Concept</th>
+                            <th>Formula</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-bold">RC Time Const.</td>
+                            <td>τ = RC</td>
+                            <td class="font-bold">555 Freq.</td>
+                            <td><span class="highlight font-bold">f ≈ 1.44 / (R<sub>1</sub>+2R<sub>2</sub>)C</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold">555 HIGH Time</td>
+                            <td>T<sub>H</sub> = 0.693(R<sub>1</sub>+R<sub>2</sub>)C</td>
+                            <td class="font-bold">Freq & Period</td>
+                            <td>f = 1 / T</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold">555 LOW Time</td>
+                            <td>T<sub>L</sub> = 0.693 R<sub>2</sub> C</td>
+                            <td class="font-bold">Duty Cycle</td>
+                            <td>D = (T<sub>H</sub> / T) × 100</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold">555 Total Period</td>
+                            <td>T = 0.693(R<sub>1</sub>+2R<sub>2</sub>)C</td>
+                            <td class="font-bold">555 Thresholds</td>
+                            <td>V<sub>L</sub>=V<sub>CC</sub>/3, V<sub>H</sub>=2V<sub>CC</sub>/3</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="md:col-span-4 sticky-note bg-yellow-200 p-3 border border-yellow-400 text-xs sm:text-sm tilt-r">
+                <div class="red-marker text-lg">🔄 Unit Conversions:</div>
+                <ul class="mt-0.5 space-y-0.5 font-bold">
+                    <li>• 1 kΩ = 1000 Ω (10<sup>3</sup> Ω)</li>
+                    <li>• 1 µF = 10<sup>-6</sup> F</li>
+                    <li>• 1 nF = 10<sup>-9</sup> F</li>
+                    <li>• 1 MHz = 10<sup>6</sup> Hz</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Section 7: Solved Examples -->
+        <div class="mb-5">
+            <h3 class="red-marker text-2xl red-underline inline-block mb-2">7. Practical Calculations (Step-by-Step)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                <!-- Ex 1 -->
+                <div class="bg-white/70 border border-blue-900 rounded-xl p-2.5">
+                    <div class="red-marker text-lg">Ex 1: 555 Timer Frequency</div>
+                    <p class="text-xs">Given: R<sub>1</sub>=1kΩ, R<sub>2</sub>=68kΩ, C=10µF</p>
+                    <p class="mt-1">
+                        f = 1.44 / [(1000 + 2×68000)(10×10<sup>-6</sup>)]<br>
+                        f = 1.44 / 1.37<br>
+                        ➔ <span class="rough-box font-bold mt-1">f ≈ 1.05 Hz</span>
+                    </p>
+                </div>
+                <!-- Ex 2 -->
+                <div class="bg-white/70 border border-blue-900 rounded-xl p-2.5">
+                    <div class="red-marker text-lg">Ex 2: Capacitor Tolerance</div>
+                    <p class="text-xs">Ideal C = 10µF, Actual C = 9µF</p>
+                    <p class="mt-1">
+                        f<sub>actual</sub> / f<sub>ideal</sub> = C<sub>ideal</sub> / C<sub>actual</sub><br>
+                        = 10 / 9 = 1.111<br>
+                        ➔ <span class="highlight font-bold">+11.1% higher freq!</span>
+                    </p>
+                </div>
+                <!-- Ex 3 -->
+                <div class="bg-white/70 border border-blue-900 rounded-xl p-2.5">
+                    <div class="red-marker text-lg">Ex 3: Time Period (T)</div>
+                    <p class="text-xs">Given: f = 1.03 Hz</p>
+                    <p class="mt-1">
+                        T = 1 / f = 1 / 1.03<br>
+                        ➔ <span class="rough-box font-bold mt-1">T ≈ 0.971 sec</span><br>
+                        <span class="text-xs">(Slightly &gt; 1 cycle/sec)</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 8: Oscilloscope Testing -->
+        <div class="border-t-2 border-dashed border-red-700/50 pt-3">
+            <h2 class="red-marker text-2xl sm:text-3xl red-underline inline-block mb-2">
+                8. Oscilloscope Testing & % Error
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div class="md:col-span-7 text-sm sm:text-base">
+                    <p><b>Steps:</b> Connect probe to output, ground clip to circuit GND ➔ Display waveform ➔ Measure <b>Freq (f), Period (T), Amplitude, Duty Cycle, Rise & Fall times</b> ➔ Compare vs calculated.</p>
+                    <div class="mt-2 bg-yellow-100/80 border border-red-700 rounded-lg p-2">
+                        <span class="red-marker text-lg">Frequency % Error Formula:</span><br>
+                        <b>% Error = [ |f<sub>measured</sub> - f<sub>expected</sub>| / f<sub>expected</sub> ] × 100</b><br>
+                        Ex (1.03 Hz vs 1 Hz): (|1.03 - 1| / 1) × 100 = <span class="rough-circle font-bold text-red-700">3% Error</span>
+                    </div>
+                </div>
+
+                <!-- Hand-drawn Oscilloscope Screen Doodle -->
+                <div class="md:col-span-5 bg-zinc-900 border-4 border-zinc-600 rounded-2xl p-2.5 text-center shadow-md">
+                    <div class="text-amber-300 font-sans text-xs font-bold mb-1">OSCILLOSCOPE SCREEN</div>
+                    <svg class="sketch w-full h-28" viewBox="0 0 220 95">
+                        <!-- Grid lines -->
+                        <line x1="10" y1="47" x2="210" y2="47" stroke="#374151" stroke-width="1"/>
+                        <line x1="110" y1="10" x2="110" y2="85" stroke="#374151" stroke-width="1"/>
+                        <!-- Glowing Square Wave -->
+                        <path d="M 15 70 L 15 25 L 65 25 L 65 70 L 115 70 L 115 25 L 165 25 L 165 70 L 205 70" fill="none" stroke="#4ade80" stroke-width="2.5"/>
+                        <!-- Period T Marker -->
+                        <line x1="15" y1="16" x2="115" y2="16" stroke="#facc15" stroke-width="1.5"/>
+                        <text x="52" y="13" font-family="Kalam" font-size="10" fill="#facc15">Period (T)</text>
+                        <!-- TH and TL -->
+                        <text x="32" y="38" font-family="Kalam" font-size="9" fill="#93c5fd">TH</text>
+                        <text x="82" y="65" font-family="Kalam" font-size="9" fill="#fca5a5">TL</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 6: 10 KEY POINTS, VIVA Q&A & FEYNMAN SUMMARY         -->
+    <!-- ========================================================= -->
+    <div class="notebook-page max-w-4xl mx-auto mb-6 pl-20 sm:pl-24 pr-5 sm:pr-10 pt-8 pb-12">
+        <div class="spiral-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+
+        <!-- Margin Doodles -->
+        <div class="hidden sm:flex flex-col items-center absolute left-8 top-28 w-10 text-center select-none opacity-85">
+            <span class="doodle-font text-red-600 text-xs font-bold -rotate-12">Top 10!</span>
+            <span class="text-lg">🌟</span>
+            <span class="doodle-font text-blue-800 text-xs mt-40 rotate-6">Viva Qs</span>
+            <span class="text-lg">🎤</span>
+            <span class="doodle-font text-red-600 text-xs mt-44 -rotate-6">Feynman</span>
+            <span class="text-lg">🎓</span>
+        </div>
+
+        <!-- Page Header -->
+        <div class="flex justify-between items-center border-b-2 border-red-700/60 pb-1 mb-4">
+            <span class="red-marker text-2xl">9. Top 10 Revision Points & 10. Viva / Interview Q&A</span>
+            <span class="border-2 border-blue-900 rounded-lg px-3 py-0.5 text-xs sm:text-sm bg-white/50">Page: 06 / 06</span>
+        </div>
+
+        <!-- Section 9: 10 Key Concepts -->
+        <div class="bg-white/65 border-2 border-blue-900 rounded-xl p-3 mb-4 text-xs sm:text-sm">
+            <div class="red-marker text-xl mb-1">9. 10 Must-Remember Points for Exams:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-0.5">
+                <div><b>1.</b> Oscillator makes repetitive signal without external timing.</div>
+                <div><b>6.</b> 555 charges via <span class="highlight">R<sub>1</sub>+R<sub>2</sub></span>, discharges via <span class="highlight">R<sub>2</sub></span> only.</div>
+                <div><b>2.</b> RC oscillator uses R-C charge/discharge for timing.</div>
+                <div><b>7.</b> 555 frequency depends on R and C values.</div>
+                <div><b>3.</b> 74HC04 is a hex inverter IC (6 NOT gates).</div>
+                <div><b>8.</b> Quartz crystal works on <span class="highlight">piezoelectric effect</span>.</div>
+                <div><b>4.</b> Ordinary inverter switching threshold can vary.</div>
+                <div><b>9.</b> Crystal oscillators have much better stability than RC.</div>
+                <div><b>5.</b> 555 uses two internal thresholds: <b>1/3</b> & <b>2/3 V<sub>CC</sub></b>.</div>
+                <div><b>10.</b> Oscilloscope verifies actual f, T & duty cycle.</div>
+            </div>
+        </div>
+
+        <!-- Section 10: Rapid-Fire Viva Q&A -->
+        <div class="mb-4">
+            <h3 class="red-marker text-2xl red-underline inline-block mb-1.5">10. Rapid-Fire Viva & Interview Questions (Q1–Q12)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-1 text-xs sm:text-sm">
+                <p><b class="text-red-700">Q1. Oscillator?</b> Circuit generating repetitive signal with no external timing input.</p>
+                <p><b class="text-red-700">Q7. 555 Thresholds?</b> Lower = V<sub>CC</sub>/3; Upper = 2V<sub>CC</sub>/3.</p>
+                <p><b class="text-red-700">Q2. RC Oscillator?</b> Uses R & C charging/discharging to set oscillation timing.</p>
+                <p><b class="text-red-700">Q8. Why 555 f differs?</b> Practical R/C tolerances, temperature & IC traits.</p>
+                <p><b class="text-red-700">Q3. 74HC04 IC?</b> Hex inverter IC containing 6 NOT gates.</p>
+                <p><b class="text-red-700">Q9. Piezoelectric effect?</b> Mechanical stress generates voltage; electric field deforms crystal.</p>
+                <p><b class="text-red-700">Q4. Why gradual V<sub>C</sub>?</b> Capacitor resists sudden voltage changes (i = C·dV/dt).</p>
+                <p><b class="text-red-700">Q10. Why quartz in MCUs?</b> Highly stable mechanical resonance = reliable clock.</p>
+                <p><b class="text-red-700">Q5. Astable multivibrator?</b> Circuit with no stable state; flips continuously HIGH↔LOW.</p>
+                <p><b class="text-red-700">Q11. Crystal 100% exact?</b> No—affected by temp, load C, tolerance & aging.</p>
+                <p><b class="text-red-700">Q6. Why 2 thresholds?</b> Dictate when charge/discharge phases switch for oscillation.</p>
+                <p><b class="text-red-700">Q12. Best for digital clock?</b> <span class="highlight font-bold">Quartz crystal oscillator</span> (high accuracy & stability).</p>
+            </div>
+        </div>
+
+        <!-- Section 11 & 12: Feynman Summary & Engineering Conclusion -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center border-t-2 border-dashed border-red-700/50 pt-3">
+            <div class="md:col-span-7 text-sm">
+                <span class="red-marker text-2xl">11. Final Summary (Feynman Intuition):</span>
+                <ul class="mt-0.5 space-y-0.5">
+                    <li>• <b>74HC04 RC:</b> Capacitor charges/discharges until inverter flips.</li>
+                    <li>• <b>555 Timer:</b> Internal comparators watch V<sub>C</sub> between 1/3 & 2/3 V<sub>CC</sub>.</li>
+                    <li>• <b>Quartz Crystal:</b> Vibrates at natural mechanical resonance; amp sustains it.</li>
+                </ul>
+            </div>
+            <div class="md:col-span-5 sticky-note bg-yellow-200 p-3 border border-yellow-500 text-xs sm:text-sm tilt-r">
+                <div class="red-marker text-lg">🎓 Engineering Conclusion:</div>
+                <p class="blue-gel text-blue-950">
+                    Calculated frequency ≠ actual frequency! Component tolerances, temperature & physical resonance principle govern real-world oscillator accuracy.
+                </p>
+                <div class="text-right mt-1 font-bold text-red-700">✓ Chapter Complete! ★</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Toggle ruled lines on/off for clean printing or reading
+        let linesVisible = true;
+        function toggleRuledLines() {
+            const pages = document.querySelectorAll('.notebook-page');
+            linesVisible = !linesVisible;
+            pages.forEach(page => {
+                if (linesVisible) {
+                    page.style.backgroundImage = `
+                        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4) 0%, rgba(226, 218, 198, 0.35) 100%),
+                        linear-gradient(to right, rgba(248, 113, 113, 0.45) 0px, rgba(248, 113, 113, 0.45) 2px, transparent 2px),
+                        repeating-linear-gradient(transparent, transparent 31px, var(--line-color) 31px, var(--line-color) 32px)
+                    `;
+                } else {
+                    page.style.backgroundImage = `
+                        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4) 0%, rgba(226, 218, 198, 0.35) 100%),
+                        linear-gradient(to right, rgba(248, 113, 113, 0.45) 0px, rgba(248, 113, 113, 0.45) 2px, transparent 2px)
+                    `;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

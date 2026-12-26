@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Topper's Handwritten Electronics Notes — Fundamental Circuits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --paper-bg: #fcfaf2;
+    --line-color: #c5d9e8;
+    --margin-line: #e89999;
+    --blue-pen: #1338be;
+    --blue-pen-dark: #0a227a;
+    --red-marker: #c9182b;
+    --highlighter: rgba(255, 241, 67, 0.72);
+    --green-ink: #157347;
+    --pencil: #495057;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #2b2e33;
+    background-image: radial-gradient(#3c4047 1px, transparent 1px);
+    background-size: 20px 20px;
+    font-family: 'Kalam', cursive;
+    color: var(--blue-pen);
+    padding: 18px 10px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Sticky Control Bar */
+  .toolbar {
+    position: sticky;
+    top: 10px;
+    z-index: 1000;
+    background: rgba(24, 26, 30, 0.94);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 50px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.45);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255,255,255,0.16);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+
+  .toolbar select, .toolbar button {
+    background: #3a3f47;
+    color: #fff;
+    border: 1px solid #555;
+    padding: 6px 13px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.18s;
+  }
+
+  .toolbar button:hover, .toolbar select:hover {
+    background: #4f5661;
+  }
+
+  .toolbar button.btn-dl {
+    background: #198754;
+    border-color: #198754;
+    font-weight: 600;
+  }
+
+  .toolbar button.btn-dl:hover {
+    background: #157347;
+  }
+
+  .toolbar button.btn-print {
+    background: #e63946;
+    border-color: #e63946;
+    font-weight: 600;
+  }
+
+  .toolbar button.btn-print:hover {
+    background: #d62828;
+  }
+
+  .badge-scan {
+    background: #ffd166;
+    color: #1d1e20;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Notebook Pages */
+  .notebook-container {
+    width: 100%;
+    max-width: 940px;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+
+  .page {
+    position: relative;
+    background-color: var(--paper-bg);
+    background-image: 
+      linear-gradient(to right, transparent 68px, var(--margin-line) 68px, var(--margin-line) 70px, transparent 70px),
+      linear-gradient(to right, transparent 73px, var(--margin-line) 73px, var(--margin-line) 74px, transparent 74px),
+      repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, var(--line-color) 31px, var(--line-color) 32px);
+    background-position: 0 0, 0 0, 0 78px;
+    padding: 24px 36px 46px 90px;
+    border-radius: 4px 14px 14px 4px;
+    box-shadow: 
+      -6px 0 12px rgba(0,0,0,0.28),
+      0 15px 35px rgba(0,0,0,0.45),
+      inset 18px 0 28px -12px rgba(0,0,0,0.12);
+    min-height: 1210px;
+    overflow: hidden;
+  }
+
+  /* Scanned Paper Vignette */
+  .page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 65%, rgba(168, 155, 130, 0.14) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Binder Holes */
+  .holes {
+    position: absolute;
+    left: 20px;
+    top: 40px;
+    bottom: 40px;
+    width: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .hole {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #2b2e33;
+    box-shadow: inset 2px 3px 5px rgba(0,0,0,0.75), 0 1px 1px rgba(255,255,255,0.6);
+  }
+
+  /* Header Bar */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--red-marker);
+    padding-bottom: 5px;
+    margin-bottom: 16px;
+    font-family: 'Caveat', cursive;
+    font-size: 19px;
+    color: var(--red-marker);
+  }
+
+  .page-meta-box {
+    border: 1.5px solid var(--red-marker);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 15px;
+    line-height: 1.2;
+    transform: rotate(-0.6deg);
+    background: rgba(255,255,255,0.55);
+  }
+
+  /* Headings & Markers */
+  .title-banner {
+    font-family: 'Caveat', cursive;
+    font-size: 31px;
+    font-weight: 700;
+    color: var(--red-marker);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    border: 2.5px solid var(--red-marker);
+    border-radius: 12px 4px 14px 6px;
+    padding: 6px 16px;
+    margin: 6px 0 14px;
+    display: inline-block;
+    background: rgba(255, 235, 238, 0.45);
+    transform: rotate(-0.4deg);
+    box-shadow: 2px 3px 0px rgba(201, 24, 43, 0.2);
+  }
+
+  h2 {
+    font-family: 'Caveat', cursive;
+    font-size: 27px;
+    font-weight: 700;
+    color: var(--red-marker);
+    margin: 14px 0 6px;
+    line-height: 1.15;
+    position: relative;
+    display: inline-block;
+  }
+
+  h2::after {
+    content: "";
+    display: block;
+    height: 2.5px;
+    width: 102%;
+    background: var(--red-marker);
+    border-radius: 50%;
+    transform: rotate(-0.3deg);
+    margin-top: 1px;
+  }
+
+  h3 {
+    font-family: 'Caveat', cursive;
+    font-size: 22px;
+    font-weight: 700;
+    color: #a61121;
+    margin: 10px 0 4px;
+    text-decoration: underline wavy rgba(201, 24, 43, 0.55);
+  }
+
+  p, li, td, th {
+    font-family: 'Kalam', cursive;
+    font-size: 16.5px;
+    line-height: 32px; /* Matches ruled paper lines */
+    color: var(--blue-pen);
+    letter-spacing: 0.15px;
+  }
+
+  ul, ol {
+    margin-left: 22px;
+    margin-bottom: 8px;
+  }
+
+  li {
+    margin-bottom: 1px;
+  }
+
+  li::marker {
+    color: var(--red-marker);
+    font-weight: bold;
+  }
+
+  /* Yellow Highlighter */
+  .hl {
+    background: linear-gradient(104deg, rgba(255,241,67,0) 0.9%, rgba(255,241,67,0.88) 2.4%, rgba(255,241,67,0.6) 5.8%, rgba(255,241,67,0.8) 93%, rgba(255,241,67,0.3) 98%);
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 700;
+    color: #091859;
+  }
+
+  /* Rough Circle & Underline */
+  .circle {
+    border: 2px solid var(--red-marker);
+    border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+    padding: 0px 8px;
+    display: inline-block;
+    transform: rotate(-1.2deg);
+    font-weight: 700;
+    color: var(--red-marker);
+  }
+
+  .u-red {
+    border-bottom: 2.5px solid var(--red-marker);
+    border-radius: 2px;
+    padding-bottom: 1px;
+    font-weight: 700;
+  }
+
+  /* Formula Box */
+  .formula-box {
+    background: rgba(255, 249, 196, 0.75);
+    border: 2px dashed var(--red-marker);
+    border-radius: 10px 6px 12px 8px;
+    padding: 6px 14px;
+    margin: 8px 0 12px;
+    display: inline-block;
+    font-weight: 700;
+    color: #08164f;
+    transform: rotate(-0.3deg);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.06);
+  }
+
+  /* Sticky Notes (Exam Tip / Common Mistake / Memory Trick) */
+  .sticky-note {
+    background: #fff9b1;
+    border-left: 4px solid #e63946;
+    padding: 7px 13px;
+    margin: 10px 0;
+    border-radius: 2px 10px 10px 2px;
+    box-shadow: 2px 3px 6px rgba(0,0,0,0.1);
+    transform: rotate(0.4deg);
+    font-size: 15.5px;
+    line-height: 25px;
+    color: #212529;
+  }
+
+  .sticky-note.mistake {
+    background: #ffe3e6;
+    border-left-color: #b00020;
+    transform: rotate(-0.4deg);
+  }
+
+  .sticky-note.trick {
+    background: #e2f8e9;
+    border-left-color: #157347;
+    transform: rotate(0.3deg);
+  }
+
+  .sticky-note strong.tag {
+    color: var(--red-marker);
+    font-family: 'Caveat', cursive;
+    font-size: 20px;
+  }
+
+  .sticky-note.trick strong.tag {
+    color: #157347;
+  }
+
+  /* Left Margin Tags & Doodles */
+  .margin-tag {
+    position: absolute;
+    left: 6px;
+    width: 58px;
+    font-family: 'Caveat', cursive;
+    font-size: 14px;
+    line-height: 1.1;
+    font-weight: 700;
+    color: var(--red-marker);
+    text-align: center;
+    transform: rotate(-7deg);
+    border: 1.5px solid var(--red-marker);
+    border-radius: 8px;
+    padding: 2px;
+    background: rgba(255, 241, 67, 0.48);
+    z-index: 4;
+  }
+
+  /* Tables */
+  table.hand-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px;
+    background: rgba(255, 255, 255, 0.5);
+    transform: rotate(-0.15deg);
+  }
+
+  table.hand-table th {
+    border: 2px solid var(--red-marker);
+    color: var(--red-marker);
+    font-family: 'Caveat', cursive;
+    font-size: 19.5px;
+    padding: 3px 9px;
+    background: rgba(255, 235, 238, 0.55);
+    text-align: left;
+  }
+
+  table.hand-table td {
+    border: 1.5px solid var(--blue-pen);
+    padding: 3px 9px;
+    line-height: 23px;
+    font-size: 15px;
+  }
+
+  /* Two-column Split for Diagrams */
+  .split-row {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .split-text {
+    flex: 1 1 54%;
+  }
+
+  .split-diagram {
+    flex: 1 1 41%;
+    min-width: 245px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1.6px solid rgba(19, 56, 190, 0.35);
+    border-radius: 12px 6px 14px 8px;
+    padding: 8px;
+    text-align: center;
+    transform: rotate(0.5deg);
+    box-shadow: 2px 3px 0 rgba(19,56,190,0.08);
+  }
+
+  .diagram-caption {
+    font-family: 'Caveat', cursive;
+    font-size: 16px;
+    color: var(--red-marker);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .page-footer {
+    position: absolute;
+    bottom: 14px;
+    right: 32px;
+    font-family: 'Caveat', cursive;
+    font-size: 18px;
+    color: var(--red-marker);
+    font-weight: 700;
+  }
+
+  @media print {
+    body {
+      background: none;
+      padding: 0;
+    }
+    .toolbar {
+      display: none !important;
+    }
+    .notebook-container {
+      max-width: 100%;
+      gap: 0;
+    }
+    .page {
+      box-shadow: none;
+      border-radius: 0;
+      page-break-after: always;
+      margin: 0;
+      width: 100%;
+      min-height: 100vh;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .page {
+      padding: 20px 18px 40px 76px;
+    }
+    .split-row {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating Revision Toolbar -->
+<div class="toolbar">
+  <span class="badge-scan">★ Topper's Scanned Notebook</span>
+  <select id="secJump" onchange="jumpToSection(this.value)">
+    <option value="">Jump to Section (1–33)...</option>
+    <option value="sec-1">1–3. Basic Circuit, Ohm's Law & LED</option>
+    <option value="sec-4">4. Voltage Divider & LDR Sensor</option>
+    <option value="sec-5">5. AC-to-DC Power Supply & 7805</option>
+    <option value="sec-6">6–7. MOSFET Switch & Flyback Diode</option>
+    <option value="sec-8">8. PWM & H-Bridge Motor Driver</option>
+    <option value="sec-9">9–10. Buck Converter & SMPS Charger</option>
+    <option value="sec-11">11–12. RC Timing & 555 Timer IC</option>
+    <option value="sec-13">13–14. Quartz Crystal & Neg. Feedback</option>
+    <option value="sec-15">15–16. Op-Amp (741) & Comparator</option>
+    <option value="sec-17">17–21. Digital Logic, CMOS, NAND & Adder</option>
+    <option value="sec-22">22–26. Ring Osc, SRAM, Flip-Flop & Feedback</option>
+    <option value="sec-27">27. Smartphone Integration (A18 Pro)</option>
+    <option value="sec-28">28–33. Summary, Formulas & Viva Q&A</option>
+  </select>
+  <button class="btn-dl" onclick="downloadNotebook()">⬇️ Download HTML</button>
+  <button class="btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+</div>
+
+<div class="notebook-container">
+
+  <!-- ==================== PAGE 1 ==================== -->
+  <div class="page" id="sec-1">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SUBJECT:</strong> Fundamental Circuits Behind Modern Electronics</div>
+      <div class="page-meta-box">Page: 01<br>Status: <span class="hl">100% Exam Ready</span></div>
+    </div>
+
+    <div style="text-align:center; margin-bottom:10px;">
+      <div class="title-banner">FUNDAMENTAL CIRCUITS IN MODERN ELECTRONICS</div>
+      <div style="font-family:'Caveat',cursive; font-size:20px; color:var(--blue-pen-dark); font-weight:700;">
+        From Basic Battery-and-Lamp Loops to Digital Memory & Modern Processors
+      </div>
+    </div>
+
+    <!-- Cute Resistor Doodle in Margin -->
+    <div class="margin-tag" style="top:185px; border:none; background:none; transform:rotate(-10deg);">
+      <svg width="52" height="44" viewBox="0 0 60 50">
+        <line x1="2" y1="22" x2="12" y2="22" stroke="#1338be" stroke-width="2"/>
+        <polyline points="12,22 16,12 22,32 28,12 34,32 40,12 44,22" fill="none" stroke="#c9182b" stroke-width="2.2"/>
+        <line x1="44" y1="22" x2="56" y2="22" stroke="#1338be" stroke-width="2"/>
+        <circle cx="24" cy="20" r="1.5" fill="#1338be"/><circle cx="32" cy="20" r="1.5" fill="#1338be"/>
+        <text x="29" y="44" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="13" font-weight="bold">V = IR!</text>
+      </svg>
+    </div>
+
+    <h2>1. Introduction: A Small Number of Circuits Build Almost Everything</h2>
+    <ul>
+      <li>Phone chargers, TV remotes, laptops, MCUs & processors all use the <span class="hl">same fundamental building blocks</span>.</li>
+      <li>How components are <span class="u-red">connected</span> matters as much as the components themselves.</li>
+      <li><strong>Central Unifying Concept:</strong> <span class="circle">Feedback</span> — makes a circuit oscillate, stabilize a signal, or store memory!</li>
+    </ul>
+
+    <h2>2. Basic Electrical Circuit & Ohm's Law</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p><strong>2.1 Electrical Circuit:</strong> A <span class="hl">closed path</span> through which current can flow (Battery + Wires + Lamp). Closed loop = Lamp ON; Broken loop = Lamp OFF.</p>
+        <table class="hand-table">
+          <tr><th>Quantity</th><th>Symbol</th><th>Meaning</th><th>Water Analogy</th></tr>
+          <tr><td><strong>Voltage</strong></td><td>$V$</td><td>Electrical potential difference</td><td>Water pressure</td></tr>
+          <tr><td><strong>Current</strong></td><td>$I$</td><td>Rate of flow of electric charge</td><td>Water flow</td></tr>
+          <tr><td><strong>Resistance</strong></td><td>$R$</td><td>Opposition to current flow</td><td>Narrow pipe</td></tr>
+        </table>
+      </div>
+      <div class="split-diagram">
+        <!-- Closed Circuit Sketch -->
+        <svg viewBox="0 0 220 155" width="100%">
+          <text x="110" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Basic Closed Loop</text>
+          <rect x="40" y="35" width="140" height="85" fill="none" stroke="#1338be" stroke-width="2"/>
+          <!-- Battery -->
+          <rect x="30" y="65" width="20" height="24" fill="#fcfaf2"/>
+          <line x1="30" y1="71" x2="50" y2="71" stroke="#c9182b" stroke-width="3"/>
+          <line x1="35" y1="81" x2="45" y2="81" stroke="#1338be" stroke-width="2.5"/>
+          <text x="18" y="80" fill="#c9182b" font-weight="bold" font-size="12">9V</text>
+          <!-- Lamp -->
+          <circle cx="180" cy="77" r="14" fill="#fff9b1" stroke="#c9182b" stroke-width="2"/>
+          <line x1="172" y1="69" x2="188" y2="85" stroke="#c9182b" stroke-width="1.5"/>
+          <line x1="188" y1="69" x2="172" y2="85" stroke="#c9182b" stroke-width="1.5"/>
+          <text x="110" y="29" text-anchor="middle" fill="#157347" font-size="12">Current I →</text>
+          <text x="110" y="140" text-anchor="middle" fill="#1338be" font-size="12">Complete Loop = Lamp ON</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <strong>2.3 Ohm's Law:</strong> $\boxed{V = I \times R}$ &nbsp;|&nbsp; $I = \frac{V}{R}$ &nbsp;|&nbsp; $R = \frac{V}{I}$
+      &nbsp;→ <em>Example:</em> $9\text{ V}$ across $450\ \Omega \implies I = \frac{9}{450} = 0.02\text{ A} = \mathbf{20\text{ mA}}$.
+    </div>
+
+    <div class="margin-tag" style="top:785px;">EXAM<br>NUM!</div>
+    <h2>3. LED and Current-Limiting Resistor</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>3.1 Why not connect LED directly to 9 V?</strong> Unlike an incandescent filament, an LED lacks sufficient internal resistance → forward voltage is exceeded → destructive current spike burns the LED!</li>
+          <li><strong>3.2–3.3 Formula & Worked Example:</strong><br>
+          <span class="formula-box" style="padding:3px 10px; margin:3px 0;">$\boxed{R = \frac{V_S - V_F}{I_{LED}}}$</span><br>
+          Given $V_S = 9\text{ V}$, $V_F = 2\text{ V}$, $I_{LED} = 20\text{ mA} = 0.02\text{ A}$:<br>
+          $V_R = 9 - 2 = 7\text{ V} \implies R = \frac{7}{0.02} = \mathbf{350\ \Omega}$.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- LED + Resistor Schematic -->
+        <svg viewBox="0 0 220 140" width="100%">
+          <text x="110" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">LED Protection Circuit</text>
+          <line x1="25" y1="65" x2="55" y2="65" stroke="#1338be" stroke-width="2"/>
+          <text x="22" y="55" fill="#c9182b" font-weight="bold" font-size="12">+9V</text>
+          <!-- Resistor -->
+          <polyline points="55,65 60,55 68,75 76,55 84,75 92,55 97,65" fill="none" stroke="#1338be" stroke-width="2"/>
+          <text x="76" y="47" text-anchor="middle" fill="#1338be" font-size="11">R = 350Ω</text>
+          <line x1="97" y1="65" x2="130" y2="65" stroke="#1338be" stroke-width="2"/>
+          <!-- LED Diode -->
+          <polygon points="130,52 130,78 152,65" fill="#fff9b1" stroke="#c9182b" stroke-width="2"/>
+          <line x1="152" y1="52" x2="152" y2="78" stroke="#c9182b" stroke-width="2.5"/>
+          <line x1="142" y1="46" x2="152" y2="36" stroke="#c9182b" stroke-width="1.5"/>
+          <line x1="150" y1="49" x2="160" y2="39" stroke="#c9182b" stroke-width="1.5"/>
+          <line x1="152" y1="65" x2="185" y2="65" stroke="#1338be" stroke-width="2"/>
+          <text x="188" y="69" fill="#1338be" font-size="12">GND</text>
+          <text x="110" y="115" text-anchor="middle" fill="#157347" font-size="12">Drops 7V across R, 2V across LED</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="page-footer">Page 01 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 2 ==================== -->
+  <div class="page" id="sec-4">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 4 & 5:</strong> Voltage Divider & AC-to-DC Power Supply</div>
+      <div class="page-meta-box">Page: 02</div>
+    </div>
+
+    <h2>4. Voltage Divider Circuit & LDR Sensor</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p>Produces a lower output voltage from a higher input using two series resistors:</p>
+        <div class="formula-box">$\boxed{V_{out} = V_{in}\frac{R_2}{R_1 + R_2}}$</div>
+        <ul>
+          <li><strong>4.2 Example:</strong> $V_{in} = 9\text{ V}$, $R_1 = 1\text{ k}\Omega$, $R_2 = 1\text{ k}\Omega \implies V_{out} = 9 \times \frac{1}{1+1} = \mathbf{4.5\text{ V}}$.</li>
+          <li><strong>4.3 LDR Sensor Circuit:</strong> Replacing one resistor with a <span class="hl">Light Dependent Resistor (LDR)</span> converts light intensity into a changing voltage for a microcontroller's ADC (More light $\to$ lower LDR resistance).</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- Voltage Divider Schematic -->
+        <svg viewBox="0 0 210 165" width="100%">
+          <text x="105" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Voltage Divider</text>
+          <text x="80" y="30" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="12">Vin (9V)</text>
+          <line x1="80" y1="34" x2="80" y2="46" stroke="#1338be" stroke-width="2"/>
+          <rect x="70" y="46" width="20" height="32" fill="#e0fbfc" stroke="#1338be" stroke-width="1.8"/>
+          <text x="52" y="66" fill="#1338be" font-size="12">R₁</text>
+          <line x1="80" y1="78" x2="80" y2="96" stroke="#1338be" stroke-width="2"/>
+          <circle cx="80" cy="87" r="3.5" fill="#c9182b"/>
+          <line x1="80" y1="87" x2="145" y2="87" stroke="#c9182b" stroke-width="2"/>
+          <text x="172" y="91" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="12">Vout (4.5V)</text>
+          <rect x="70" y="96" width="20" height="32" fill="#fff9b1" stroke="#1338be" stroke-width="1.8"/>
+          <text x="52" y="116" fill="#1338be" font-size="12">R₂</text>
+          <line x1="80" y1="128" x2="80" y2="142" stroke="#1338be" stroke-width="2"/>
+          <line x1="68" y1="142" x2="92" y2="142" stroke="#1338be" stroke-width="2.5"/>
+          <text x="80" y="156" text-anchor="middle" fill="#1338be" font-size="11">GND</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="sticky-note mistake">
+      <strong class="tag">⚠️ Common Mistake (4.4):</strong> Never use a voltage divider as a power supply for a load/motor! Connecting a load puts it in parallel with $R_2$, dropping $V_{out}$ and wasting continuous standby current. Use it only for <span class="hl">signal sensing</span>!
+    </div>
+
+    <div id="sec-5"></div>
+    <div class="margin-tag" style="top:495px;">V.IMP<br>4-STAGE!</div>
+    <h2>5. AC-to-DC Power Supply (4 Stages)</h2>
+    <p><strong>5.1 AC vs DC:</strong> AC periodically reverses direction (mains $50\text{ Hz}$ or $60\text{ Hz}$); DC maintains fixed polarity for electronics.</p>
+
+    <!-- 4-Stage Block + Waveform Diagram -->
+    <div style="background:rgba(255,255,255,0.65); border:1.6px solid rgba(19,56,190,0.35); border-radius:10px; padding:8px; margin:6px 0 10px;">
+      <svg viewBox="0 0 680 115" width="100%">
+        <rect x="8" y="25" width="115" height="44" rx="6" fill="#e0fbfc" stroke="#1338be" stroke-width="1.8"/>
+        <text x="65" y="45" text-anchor="middle" fill="#1338be" font-weight="bold" font-size="13">AC Mains</text>
+        <text x="65" y="61" text-anchor="middle" fill="#1338be" font-size="11">(50 / 60 Hz)</text>
+        <path d="M 123 47 L 152 47" stroke="#c9182b" stroke-width="2"/><polygon points="150,43 157,47 150,51" fill="#c9182b"/>
+
+        <rect x="158" y="25" width="145" height="44" rx="6" fill="#fff9b1" stroke="#c9182b" stroke-width="1.8"/>
+        <text x="230" y="45" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="13">Bridge Rectifier</text>
+        <text x="230" y="61" text-anchor="middle" fill="#1338be" font-size="11">4 Diodes (100/120 Hz)</text>
+        <path d="M 303 47 L 332 47" stroke="#c9182b" stroke-width="2"/><polygon points="330,43 337,47 330,51" fill="#c9182b"/>
+
+        <rect x="338" y="25" width="145" height="44" rx="6" fill="#e0fbfc" stroke="#1338be" stroke-width="1.8"/>
+        <text x="410" y="45" text-anchor="middle" fill="#1338be" font-weight="bold" font-size="13">Capacitor Filter</text>
+        <text x="410" y="61" text-anchor="middle" fill="#1338be" font-size="11">Smooths Ripple</text>
+        <path d="M 483 47 L 512 47" stroke="#c9182b" stroke-width="2"/><polygon points="510,43 517,47 510,51" fill="#c9182b"/>
+
+        <rect x="518" y="25" width="152" height="44" rx="6" fill="#ffccd5" stroke="#c9182b" stroke-width="2"/>
+        <text x="594" y="45" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="13">7805 Regulator</text>
+        <text x="594" y="61" text-anchor="middle" fill="#091859" font-weight="bold" font-size="11">Steady +5V DC Out</text>
+
+        <text x="340" y="96" text-anchor="middle" fill="#157347" font-family="Caveat" font-size="17" font-weight="bold">Stage 1: Single Diode = Half-Wave | Stage 2: 4-Diode Bridge = Full-Wave (f_ripple = 2 × f_AC)</text>
+      </svg>
+    </div>
+
+    <ul>
+      <li><strong>5.2–5.3 Rectification:</strong> A <span class="hl">diode</span> acts as a one-way valve. Single diode = <em>Half-wave</em>. A <span class="hl">4-diode Bridge Rectifier</span> flips negative half-cycles into positive pulses (<em>Full-wave</em>): $50\text{ Hz} \to \mathbf{100\text{ Hz}}$ ripple; $60\text{ Hz} \to \mathbf{120\text{ Hz}}$ ripple.</li>
+      <li><strong>5.4 Capacitor Filter:</strong> Charges near peaks & discharges into load during valleys, reducing <span class="u-red">ripple voltage</span>.</li>
+      <li><strong>5.5–5.6 Linear Regulator (7805) & Heat Loss:</strong> Pins: <span class="hl">Input, Ground, Output (5 V)</span>. Burns excess voltage as heat!</li>
+    </ul>
+
+    <div class="sticky-note">
+      <strong class="tag">★ Solved Numerical (7805 Efficiency):</strong> Given $V_{in} = 12\text{ V}$, $V_{out} = 5\text{ V}$, $I = 1\text{ A}$:<br>
+      • $P_{out} = 5 \times 1 = \mathbf{5\text{ W}}$ &nbsp;|&nbsp; $P_{loss} = (V_{in} - V_{out})I = (12 - 5) \times 1 = \mathbf{7\text{ W}}$ (Needs Heat Sink!)<br>
+      • Efficiency: $\eta = \frac{P_{out}}{P_{in}} \times 100 = \frac{5}{12} \times 100 = \mathbf{41.7\%}$.
+    </div>
+
+    <div class="page-footer">Page 02 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 3 ==================== -->
+  <div class="page" id="sec-6">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 6, 7 & 8:</strong> MOSFET Switch, Flyback Diode & PWM</div>
+      <div class="page-meta-box">Page: 03</div>
+    </div>
+
+    <h2>6. Transistor (MOSFET) as an Electronic Switch</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li>A <span class="hl">MOSFET</span> allows a low-current MCU GPIO pin to switch a high-current motor/load.</li>
+          <li><strong>3 Terminals:</strong> <span class="u-red">Gate (G)</span> = control; <span class="u-red">Drain (D)</span> & <span class="u-red">Source (S)</span> = main current path.</li>
+          <li>For an <strong>N-channel enhancement MOSFET</strong>, applying a positive Gate-to-Source voltage ($V_{GS}$) turns it ON.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- MOSFET + Flyback Diode Schematic -->
+        <svg viewBox="0 0 230 160" width="100%">
+          <text x="115" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">MOSFET + Flyback Diode</text>
+          <text x="135" y="30" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="11">+12V Supply</text>
+          <line x1="135" y1="33" x2="135" y2="45" stroke="#1338be" stroke-width="2"/>
+          <!-- Motor/Coil -->
+          <circle cx="135" cy="62" r="16" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <text x="135" y="66" text-anchor="middle" fill="#1338be" font-weight="bold" font-size="11">M / Coil</text>
+          <!-- Flyback Diode in parallel -->
+          <path d="M 135 42 L 180 42 L 180 82 L 135 82" fill="none" stroke="#c9182b" stroke-width="1.5"/>
+          <polygon points="173,66 187,66 180,54" fill="#fff9b1" stroke="#c9182b" stroke-width="1.5"/>
+          <line x1="173" y1="54" x2="187" y2="54" stroke="#c9182b" stroke-width="2"/>
+          <text x="205" y="65" fill="#c9182b" font-size="10">Flyback</text>
+          <!-- MOSFET -->
+          <line x1="135" y1="78" x2="135" y2="105" stroke="#1338be" stroke-width="2"/>
+          <rect x="115" y="102" width="32" height="28" rx="4" fill="#fff9b1" stroke="#1338be" stroke-width="1.8"/>
+          <text x="131" y="120" text-anchor="middle" fill="#1338be" font-weight="bold" font-size="11">MOSFET</text>
+          <line x1="45" y1="116" x2="115" y2="116" stroke="#157347" stroke-width="2"/>
+          <text x="28" y="120" text-anchor="middle" fill="#157347" font-weight="bold" font-size="11">GPIO</text>
+          <line x1="135" y1="130" x2="135" y2="145" stroke="#1338be" stroke-width="2"/>
+          <text x="135" y="156" text-anchor="middle" fill="#1338be" font-size="11">GND</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="margin-tag" style="top:330px;">EXAM<br>TRAP!</div>
+    <h2>7. Flyback Diode (Freewheeling / Suppression Diode)</h2>
+    <ul>
+      <li><strong>Why Required?</strong> Relay/motor coils are <span class="hl">inductive loads</span> storing energy in a magnetic field. Suddenly turning OFF current causes the collapsing field to generate a <span class="u-red">high-voltage spike</span> that destroys the MOSFET!</li>
+      <li><strong>Working:</strong> Connected in <span class="hl">reverse bias</span> across the coil during normal operation (OFF). When switch opens, the voltage spike forward-biases the diode, safely circulating and dissipating stored inductive energy.</li>
+    </ul>
+
+    <div id="sec-8"></div>
+    <h2>8. Pulse Width Modulation (PWM) & H-Bridge Motor Driver</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p><strong>8.1–8.2 PWM & Duty Cycle:</strong> Rapidly switches power ON and OFF to control average power:</p>
+        <div class="formula-box">
+          $\boxed{D = \frac{T_{ON}}{T} \times 100\%}$ &nbsp;|&nbsp; $T = T_{ON} + T_{OFF}$ &nbsp;|&nbsp; $\boxed{V_{avg} = D \times V_{supply}}$
+        </div>
+        <ul>
+          <li><strong>Example:</strong> $12\text{ V}$ supply at $50\%$ duty cycle ($D = 0.5$) $\implies V_{avg} = 0.5 \times 12 = \mathbf{6\text{ V}}$.</li>
+          <li><strong>Duty Effects:</strong> $25\%$ (low power), $50\%$ (half), $75\%$ (high), $100\%$ (continuously ON).</li>
+          <li><strong>8.3 Applications:</strong> LED dimming, DC motor speed, power conversion, servos, heaters.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- H-Bridge Sketch -->
+        <svg viewBox="0 0 215 155" width="100%">
+          <text x="107" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">H-Bridge (4 Switches)</text>
+          <line x1="55" y1="26" x2="160" y2="26" stroke="#c9182b" stroke-width="2"/>
+          <text x="107" y="22" text-anchor="middle" fill="#c9182b" font-size="11">+Vcc</text>
+          <line x1="55" y1="26" x2="55" y2="132" stroke="#1338be" stroke-width="2"/>
+          <line x1="160" y1="26" x2="160" y2="132" stroke="#1338be" stroke-width="2"/>
+          <rect x="43" y="36" width="24" height="22" fill="#fff9b1" stroke="#1338be" stroke-width="1.5"/><text x="55" y="51" text-anchor="middle" font-size="10">S1</text>
+          <rect x="148" y="36" width="24" height="22" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/><text x="160" y="51" text-anchor="middle" font-size="10">S2</text>
+          <rect x="43" y="98" width="24" height="22" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/><text x="55" y="113" text-anchor="middle" font-size="10">S3</text>
+          <rect x="148" y="98" width="24" height="22" fill="#fff9b1" stroke="#1338be" stroke-width="1.5"/><text x="160" y="113" text-anchor="middle" font-size="10">S4</text>
+          <line x1="55" y1="78" x2="160" y2="78" stroke="#1338be" stroke-width="2"/>
+          <circle cx="107" cy="78" r="15" fill="#ffccd5" stroke="#c9182b" stroke-width="2"/><text x="107" y="82" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="12">M</text>
+          <line x1="55" y1="132" x2="160" y2="132" stroke="#1338be" stroke-width="2"/>
+          <text x="107" y="147" text-anchor="middle" fill="#157347" font-size="11">S1+S4 = Forward | S2+S3 = Reverse</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="sticky-note mistake">
+      <strong class="tag">🚨 Safety Warning — Shoot-Through (8.4):</strong> Never turn ON two switches in the <span class="u-red">same vertical bridge leg</span> (e.g., S1 + S3) simultaneously! It creates a direct short-circuit from $+V_{CC}$ to GND (<span class="hl">shoot-through</span>).
+    </div>
+
+    <div class="page-footer">Page 03 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 4 ==================== -->
+  <div class="page" id="sec-9">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 9 & 10:</strong> Buck Converter & Switching Power Supply (SMPS)</div>
+      <div class="page-meta-box">Page: 04</div>
+    </div>
+
+    <h2>9. Buck Converter — Efficient DC-DC Step-Down</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p>Steps down DC voltage (e.g., $12\text{ V} \to 5\text{ V}$) using high-speed switching & magnetic energy storage instead of burning heat (~<span class="hl">90% efficiency</span>).</p>
+        <ul>
+          <li><strong>5 Core Parts:</strong> MOSFET switch, <span class="u-red">Inductor</span> (stores magnetic energy & resists current change), Diode (freewheeling path when switch OFF), Capacitor (smooths output), Controller.</li>
+          <li><strong>Ideal Continuous-Conduction Formula:</strong><br>
+          <span class="formula-box" style="padding:3px 10px;">$\boxed{V_{out} = D \times V_{in}}$</span> $\implies D = \frac{5}{12} = 0.4167 \approx \mathbf{41.7\%}$.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- Buck Converter Schematic -->
+        <svg viewBox="0 0 225 145" width="100%">
+          <text x="112" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Buck Converter Topology</text>
+          <text x="16" y="49" fill="#c9182b" font-weight="bold" font-size="11">Vin</text>
+          <line x1="34" y1="45" x2="52" y2="45" stroke="#1338be" stroke-width="2"/>
+          <rect x="52" y="36" width="26" height="18" fill="#fff9b1" stroke="#c9182b" stroke-width="1.8"/>
+          <text x="65" y="49" text-anchor="middle" font-size="10">SW</text>
+          <line x1="78" y1="45" x2="108" y2="45" stroke="#1338be" stroke-width="2"/>
+          <!-- Diode -->
+          <line x1="93" y1="45" x2="93" y2="112" stroke="#1338be" stroke-width="1.8"/>
+          <polygon points="86,84 100,84 93,72" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <line x1="86" y1="72" x2="100" y2="72" stroke="#1338be" stroke-width="2"/>
+          <!-- Inductor -->
+          <path d="M 108 45 Q 114 33 120 45 Q 126 33 132 45 Q 138 33 144 45" fill="none" stroke="#c9182b" stroke-width="2.2"/>
+          <text x="126" y="30" text-anchor="middle" fill="#c9182b" font-size="11">L</text>
+          <line x1="144" y1="45" x2="185" y2="45" stroke="#1338be" stroke-width="2"/>
+          <!-- Cap -->
+          <line x1="164" y1="45" x2="164" y2="72" stroke="#1338be" stroke-width="1.8"/>
+          <line x1="154" y1="72" x2="174" y2="72" stroke="#1338be" stroke-width="2.2"/>
+          <line x1="154" y1="79" x2="174" y2="79" stroke="#1338be" stroke-width="2.2"/>
+          <line x1="164" y1="79" x2="164" y2="112" stroke="#1338be" stroke-width="1.8"/>
+          <text x="180" y="79" fill="#1338be" font-size="11">C</text>
+          <text x="202" y="49" fill="#157347" font-weight="bold" font-size="11">Vout</text>
+          <line x1="34" y1="112" x2="195" y2="112" stroke="#1338be" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+
+    <table class="hand-table">
+      <tr><th>Feature</th><th>Linear Regulator (e.g., 7805)</th><th>Buck Converter (Switching)</th></tr>
+      <tr><td><strong>Conversion</strong></td><td>Dissipates excess voltage as heat</td><td>Switches & transfers magnetic energy</td></tr>
+      <tr><td><strong>Efficiency & Heat</strong></td><td>Low (~41.7% for 12V→5V); high heat</td><td>High (~90%); low heat (great for batteries)</td></tr>
+      <tr><td><strong>Complexity & Noise</strong></td><td>Simple; very low electrical noise</td><td>More components; switching noise present</td></tr>
+    </table>
+
+    <h2>10. Switching Power Supply (SMPS — Inside a Phone Charger)</h2>
+    <ul>
+      <li><strong>7 Conversion Stages:</strong> 1. AC mains input $\to$ 2. High-voltage DC rectification $\to$ 3. Rapid transistor switching (~<span class="hl">$70,000\text{ cycles/sec}$</span>) $\to$ 4. High-frequency pulses to transformer $\to$ 5. Transformer steps down voltage & provides <span class="u-red">galvanic isolation</span> $\to$ 6. Secondary rectification & filtering $\to$ 7. Feedback loop regulates output.</li>
+      <li><strong>Why So Small & Light?</strong> High switching frequency allows energy transfer using a <span class="hl">much smaller magnetic core & fewer turns</span> than bulky $50/60\text{ Hz}$ mains transformers!</li>
+    </ul>
+
+    <div class="sticky-note mistake">
+      <strong class="tag">⚡ Critical Safety Note:</strong> The primary side of a phone charger connected to AC mains carries <span class="u-red">potentially lethal high voltage</span>. Never probe primary circuitry without isolation & proper safety gear!
+    </div>
+
+    <div class="page-footer">Page 04 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 5 ==================== -->
+  <div class="page" id="sec-11">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 11 & 12:</strong> RC Timing Circuit & 555 Timer IC</div>
+      <div class="page-meta-box">Page: 05</div>
+    </div>
+
+    <h2>11. RC Timing Circuit</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p>A resistor $R$ controls how gradually a capacitor $C$ charges or discharges:</p>
+        <div class="formula-box">
+          $\boxed{\tau = RC}$ &nbsp;|&nbsp; $V_C(t) = V_S(1 - e^{-t/RC})$
+        </div>
+        <ul>
+          <li><strong>Charging Milestones:</strong> At $1\tau \to \mathbf{63.2\%}$, $2\tau \to 86.5\%$, $3\tau \to 95.0\%$, $4\tau \to 98.2\%$, <span class="hl">$5\tau \to \mathbf{99.3\%}$</span> (considered fully charged!).</li>
+          <li><strong>Worked Example:</strong> $R = 10\text{ k}\Omega$, $C = 100\ \mu\text{F} \implies \tau = 10000 \times 100 \times 10^{-6} = \mathbf{1\text{ second}}$ ($63.2\%$ at $1\text{ s}$, $99.3\%$ at $5\text{ s}$).</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- RC Charging Curve -->
+        <svg viewBox="0 0 215 150" width="100%">
+          <text x="107" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">RC Charging Curve</text>
+          <line x1="28" y1="125" x2="195" y2="125" stroke="#1338be" stroke-width="1.8"/>
+          <line x1="28" y1="28" x2="28" y2="125" stroke="#1338be" stroke-width="1.8"/>
+          <line x1="28" y1="36" x2="190" y2="36" stroke="#c9182b" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="14" y="39" fill="#c9182b" font-size="10">Vs</text>
+          <path d="M 28 125 Q 52 55 190 38" fill="none" stroke="#c9182b" stroke-width="2.5"/>
+          <line x1="60" y1="68" x2="60" y2="125" stroke="#157347" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="60" y="138" text-anchor="middle" fill="#157347" font-size="10">1τ (63.2%)</text>
+          <text x="165" y="138" text-anchor="middle" fill="#1338be" font-size="10">5τ (99.3%)</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="margin-tag" style="top:455px;">1971<br>ICONIC<br>IC!</div>
+    <h2>12. The 555 Timer IC (Astable Oscillator Mode)</h2>
+    <p>Designed by <span class="hl">Hans Camenzind</span> at <span class="hl">Signetics in 1971</span>. In <span class="u-red">Astable Mode</span>, it continuously oscillates between HIGH and LOW with no external trigger needed!</p>
+
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>Threshold Levels:</strong> Monitors capacitor voltage between <span class="circle">$\frac{1}{3}V_{CC}$</span> and <span class="circle">$\frac{2}{3}V_{CC}$</span>.</li>
+          <li><strong>Charging Phase:</strong> Cap charges through $R_1 + R_2$ up to $\frac{2}{3}V_{CC} \to$ internal flip-flop toggles & discharge transistor turns ON.</li>
+          <li><strong>Discharging Phase:</strong> Cap discharges through $R_2$ down to $\frac{1}{3}V_{CC} \to$ discharge transistor turns OFF & cycle repeats!</li>
+        </ul>
+        <div class="formula-box">
+          $\boxed{T_H = 0.693(R_1 + R_2)C}$ &nbsp;|&nbsp; $\boxed{T_L = 0.693 R_2 C}$<br>
+          $T = T_H + T_L$ &nbsp;|&nbsp; $\boxed{f \approx \frac{1.44}{(R_1 + 2R_2)C}}$ &nbsp;|&nbsp; $\boxed{D = \frac{T_H}{T}\times 100\%}$
+        </div>
+      </div>
+      <div class="split-diagram">
+        <!-- 555 Capacitor Sawtooth & Square Output -->
+        <svg viewBox="0 0 215 165" width="100%">
+          <text x="107" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="15" font-weight="bold">555 Astable Waveforms</text>
+          <line x1="25" y1="35" x2="195" y2="35" stroke="#c9182b" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="12" y="38" fill="#c9182b" font-size="9">2/3</text>
+          <line x1="25" y1="75" x2="195" y2="75" stroke="#157347" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="12" y="78" fill="#157347" font-size="9">1/3</text>
+          <!-- Cap voltage -->
+          <polyline points="25,75 75,35 105,75 155,35 185,75" fill="none" stroke="#1338be" stroke-width="2"/>
+          <!-- Square wave output -->
+          <polyline points="25,140 25,105 75,105 75,140 105,140 105,105 155,105 155,140 185,140" fill="none" stroke="#c9182b" stroke-width="2.2"/>
+          <text x="50" y="154" text-anchor="middle" fill="#1338be" font-size="10">T_H</text>
+          <text x="90" y="154" text-anchor="middle" fill="#1338be" font-size="10">T_L</text>
+        </svg>
+      </div>
+    </div>
+    <p><strong>Uses:</strong> LED flashers, pulse/clock generators, time delays. <strong>Limitation:</strong> Accuracy drifts with R/C tolerances, temperature & supply changes.</p>
+
+    <div class="page-footer">Page 05 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 6 ==================== -->
+  <div class="page" id="sec-13">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 13, 14, 15 & 16:</strong> Quartz Crystal, Feedback, Op-Amp & Comparator</div>
+      <div class="page-meta-box">Page: 06</div>
+    </div>
+
+    <h2>13. Quartz Crystal Oscillator & Watch Frequency Divider</h2>
+    <ul>
+      <li><strong>Piezoelectric Effect:</strong> Mechanical vibration ↔ electrical charge in quartz crystal creates a sharp, rock-solid resonant frequency (far more stable than RC!).</li>
+      <li><strong>Quartz Watch Magic Number:</strong> Crystal oscillates at <span class="hl">$f = 32,768\text{ Hz} = 2^{15}$</span>. Passing it through <span class="u-red">15 divide-by-two flip-flop stages</span> yields: $\boxed{\frac{32768}{2^{15}} = \mathbf{1\text{ Hz}}}$ (1 tick per second!).</li>
+    </ul>
+
+    <h2>14. Amplifier & Negative Feedback (Harold Black, 1927)</h2>
+    <ul>
+      <li>Transistor open-loop gain varies wildly with temperature & manufacturing.</li>
+      <li><strong>Negative Feedback:</strong> Feeds a fraction of output back <span class="u-red">opposing the input</span>. <strong>Trade-off:</strong> Reduces raw gain, but drastically improves <span class="hl">gain stability, linearity & bandwidth</span>!</li>
+    </ul>
+
+    <div id="sec-15"></div>
+    <div class="margin-tag" style="top:460px;">EXAM<br>CALC!</div>
+    <h2>15. Operational Amplifier (Op-Amp — LM741, 1968)</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p>High-gain differential amplifier (Fairchild 741, 1968) with Non-inverting ($V_+$) and Inverting ($V_-$) inputs:</p>
+        <div class="formula-box">
+          $V_{out} = A_{OL}(V_+ - V_-)$ &nbsp;|&nbsp; <strong>Non-Inverting Closed-Loop Gain:</strong> $\boxed{A_V = 1 + \frac{R_f}{R_g}}$
+        </div>
+        <ul>
+          <li><strong>Worked Example:</strong> $R_f = 90\text{ k}\Omega$, $R_g = 10\text{ k}\Omega \implies A_V = 1 + \frac{90}{10} = \mathbf{10}$.</li>
+          <li><strong>Applications:</strong> Sensor conditioning, active filters, integrators, differentiators, voltage followers.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- Non-Inverting Op-Amp Sketch -->
+        <svg viewBox="0 0 220 145" width="100%">
+          <text x="110" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="15" font-weight="bold">Non-Inverting Op-Amp</text>
+          <polygon points="75,35 75,95 135,65" fill="#fff9b1" stroke="#1338be" stroke-width="2"/>
+          <text x="83" y="54" fill="#157347" font-weight="bold" font-size="13">+</text>
+          <text x="83" y="83" fill="#c9182b" font-weight="bold" font-size="13">−</text>
+          <line x1="30" y1="50" x2="75" y2="50" stroke="#1338be" stroke-width="1.8"/><text x="16" y="54" fill="#1338be" font-size="11">Vin</text>
+          <line x1="135" y1="65" x2="195" y2="65" stroke="#c9182b" stroke-width="2"/><text x="195" y="56" text-anchor="end" fill="#c9182b" font-weight="bold" font-size="11">Vout</text>
+          <!-- Feedback Rf & Rg -->
+          <polyline points="55,80 75,80" fill="none" stroke="#1338be" stroke-width="1.6"/>
+          <polyline points="55,80 55,115 165,115 165,65" fill="none" stroke="#1338be" stroke-width="1.6"/>
+          <rect x="92" y="106" width="36" height="16" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/><text x="110" y="118" text-anchor="middle" font-size="10">Rf</text>
+          <line x1="55" y1="80" x2="55" y2="132" stroke="#1338be" stroke-width="1.6"/>
+          <text x="38" y="132" fill="#1338be" font-size="10">Rg→GND</text>
+        </svg>
+      </div>
+    </div>
+
+    <h2>16. Comparator Circuit (Open-Loop Op-Amp)</h2>
+    <p>Removing negative feedback turns an op-amp into a <span class="hl">Comparator</span> converting analog voltage thresholds into digital HIGH/LOW decisions (e.g., Thermostat controller):<br>
+    • If <span class="u-red">$V_+ > V_-$</span> $\implies$ Output goes <strong>HIGH</strong> &nbsp;|&nbsp; • If <span class="u-red">$V_+ < V_-$</span> $\implies$ Output goes <strong>LOW</strong>.</p>
+
+    <div class="page-footer">Page 06 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 7 ==================== -->
+  <div class="page" id="sec-17">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 17–21:</strong> Digital Logic Gates, CMOS, NAND & Adders</div>
+      <div class="page-meta-box">Page: 07</div>
+    </div>
+
+    <h2>17 & 18. Digital Logic Levels & CMOS NOT Gate (Inverter)</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p>Digital circuits represent binary <strong>0 (LOW)</strong> and <strong>1 (HIGH)</strong> using complementary MOSFET pairs (<span class="hl">CMOS</span>):</p>
+        <ul>
+          <li><strong>Inverter Equation:</strong> $\boxed{Y = \overline{A}}$ ($0 \to 1$, $1 \to 0$).</li>
+          <li><strong>CMOS Construction:</strong> Top <strong>PMOS</strong> + Bottom <strong>NMOS</strong>.<br>
+            • Input LOW ($0$) $\to$ PMOS ON, NMOS OFF $\to$ Output <strong>HIGH ($1$)</strong>.<br>
+            • Input HIGH ($1$) $\to$ PMOS OFF, NMOS ON $\to$ Output <strong>LOW ($0$)</strong>.</li>
+          <li><strong>Why Power Efficient?</strong> In steady states, one transistor is always OFF $\implies$ almost zero static current from $V_{DD}$ to GND!</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- CMOS Inverter Sketch -->
+        <svg viewBox="0 0 195 160" width="100%">
+          <text x="97" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">CMOS Inverter</text>
+          <text x="115" y="30" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="11">+Vdd</text>
+          <line x1="115" y1="33" x2="115" y2="135" stroke="#1338be" stroke-width="2"/>
+          <rect x="95" y="42" width="40" height="26" rx="4" fill="#e0fbfc" stroke="#1338be" stroke-width="1.6"/>
+          <text x="115" y="59" text-anchor="middle" fill="#1338be" font-weight="bold" font-size="11">PMOS</text>
+          <circle cx="91" cy="55" r="3.5" fill="#fff" stroke="#c9182b" stroke-width="1.5"/>
+          <rect x="95" y="96" width="40" height="26" rx="4" fill="#fff9b1" stroke="#1338be" stroke-width="1.6"/>
+          <text x="115" y="113" text-anchor="middle" fill="#1338be" font-weight="bold" font-size="11">NMOS</text>
+          <line x1="40" y1="82" x2="87" y2="82" stroke="#157347" stroke-width="2"/>
+          <line x1="87" y1="55" x2="87" y2="109" stroke="#157347" stroke-width="2"/>
+          <text x="22" y="86" text-anchor="middle" fill="#157347" font-weight="bold" font-size="12">In A</text>
+          <line x1="115" y1="82" x2="165" y2="82" stroke="#c9182b" stroke-width="2"/>
+          <text x="175" y="86" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="12">Y=Ā</text>
+          <text x="115" y="148" text-anchor="middle" fill="#1338be" font-size="11">GND</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="margin-tag" style="top:445px;">EXAM<br>FAV!</div>
+    <h2>19. NAND Gate — Universal Logic Gate ($\boxed{Y = \overline{A \cdot B}}$)</h2>
+    <p><strong>Why Universal?</strong> Any Boolean function can be built using <span class="circle">NAND</span> (or <span class="circle">NOR</span>) gates alone:<br>
+    • <strong>NOT:</strong> Tie inputs together $\to \overline{A \cdot A} = \overline{A}$ &nbsp;|&nbsp; • <strong>AND:</strong> Invert NAND $\to \overline{\overline{A \cdot B}} = A \cdot B$ &nbsp;|&nbsp; • <strong>OR (De Morgan):</strong> $\overline{\overline{A} \cdot \overline{B}} = A + B$.</p>
+
+    <h2>20 & 21. XOR, AND & Half Adder / Full Adder</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>Half Adder:</strong> Adds 2 single bits ($A, B$). Example: $1 + 1 = 10_2 \implies \text{Sum} = 0, \text{Carry} = 1$.</li>
+          <li><strong>Equations:</strong> <span class="hl">$\boxed{\text{Sum} = A \oplus B}$</span> (XOR) &nbsp;|&nbsp; <span class="hl">$\boxed{\text{Carry} = A \cdot B}$</span> (AND).</li>
+          <li><strong>Full Adder:</strong> Adds 3 bits ($A, B, C_{in}$) $\to$ outputs $\text{Sum}$ & $C_{out}$. Chaining full adders builds multi-bit CPU adders!</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <table class="hand-table" style="margin:0;">
+          <tr><th>A</th><th>B</th><th>Sum (XOR)</th><th>Carry (AND)</th></tr>
+          <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+          <tr><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+          <tr><td>1</td><td>1</td><td><strong>0</strong></td><td><strong>1</strong></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="page-footer">Page 07 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 8 ==================== -->
+  <div class="page" id="sec-22">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 22–26:</strong> Ring Oscillator, Bistable Memory, SRAM & Flip-Flops</div>
+      <div class="page-meta-box">Page: 08</div>
+    </div>
+
+    <div class="margin-tag" style="top:135px;">MEMORY<br>TRICK!</div>
+    <h2>22 & 23. Odd vs Even Inverter Loops (Oscillation vs 1-Bit Memory)</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>22. Ring Oscillator (Odd # of Inverters, e.g., 3):</strong> Feedback opposes original signal ("loop fights itself"). Gate propagation delays cause continuous oscillation (on-chip clocks).</li>
+          <li><strong>23. Two Inverters in a Loop (Bistable Memory):</strong> Even inversions ("loop agrees with itself") creates <span class="hl">two stable states</span> ($1\text{–}0$ or $0\text{–}1$), storing <span class="u-red">1 bit of memory</span> while powered!</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- 3-Inverter vs 2-Inverter Loop Sketch -->
+        <svg viewBox="0 0 225 155" width="100%">
+          <text x="112" y="14" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="15" font-weight="bold">Odd = Oscillates | Even = Memory</text>
+          <!-- 3 inverters -->
+          <polygon points="30,30 30,50 48,40" fill="#ffe4e8" stroke="#c9182b" stroke-width="1.5"/><circle cx="51" cy="40" r="2.5" fill="none" stroke="#c9182b"/>
+          <polygon points="75,30 75,50 93,40" fill="#ffe4e8" stroke="#c9182b" stroke-width="1.5"/><circle cx="96" cy="40" r="2.5" fill="none" stroke="#c9182b"/>
+          <polygon points="120,30 120,50 138,40" fill="#ffe4e8" stroke="#c9182b" stroke-width="1.5"/><circle cx="141" cy="40" r="2.5" fill="none" stroke="#c9182b"/>
+          <path d="M 144 40 L 160 40 L 160 62 L 20 62 L 20 40 L 30 40" fill="none" stroke="#c9182b" stroke-width="1.5"/>
+          <text x="190" y="45" fill="#c9182b" font-weight="bold" font-size="11">Ring Osc</text>
+          <!-- 2 inverters -->
+          <polygon points="50,88 50,112 72,100" fill="#e0fbfc" stroke="#1338be" stroke-width="1.8"/><circle cx="76" cy="100" r="3" fill="none" stroke="#1338be"/>
+          <polygon points="115,88 115,112 137,100" fill="#e0fbfc" stroke="#1338be" stroke-width="1.8"/><circle cx="141" cy="100" r="3" fill="none" stroke="#1338be"/>
+          <line x1="79" y1="100" x2="115" y2="100" stroke="#1338be" stroke-width="1.8"/>
+          <path d="M 144 100 L 156 100 L 156 126 L 38 126 L 38 100 L 50 100" fill="none" stroke="#157347" stroke-width="1.8"/>
+          <text x="112" y="145" text-anchor="middle" fill="#157347" font-weight="bold" font-size="12">Cross-Coupled Pair = 1-Bit Latch</text>
+        </svg>
+      </div>
+    </div>
+
+    <h2>24. SRAM (Static Random Access Memory — 6T Cell)</h2>
+    <ul>
+      <li><strong>6-Transistor Structure:</strong> <span class="hl">2 cross-coupled inverters ($4\text{ transistors}$) + $2\text{ access transistors}$ ($= 6\text{ transistors}$)</span>.</li>
+      <li>Access transistors act like doors for Read/Write. Needs <span class="u-red">no periodic refresh</span> (unlike DRAM), ultra-fast (used in CPU cache), but <strong>volatile</strong> (loses data when power is removed).</li>
+    </ul>
+
+    <h2>25. Flip-Flop & 26. Feedback — The Unifying Concept</h2>
+    <ul>
+      <li><strong>D Flip-Flop:</strong> Edge-triggered sequential circuit capturing $D \to Q$ on rising clock edge. Toggle configuration divides frequency by 2: <span class="hl">$\boxed{f_{out} = \frac{f_{in}}{2}}$</span>.</li>
+    </ul>
+    <table class="hand-table">
+      <tr><th>Feedback Type</th><th>Circuit Example</th><th>Result</th></tr>
+      <tr><td><strong>Negative Feedback</strong></td><td>Op-amp amplifier</td><td>Stabilizes gain & improves linearity</td></tr>
+      <tr><td><strong>Oscillating Feedback</strong></td><td>3-inverter ring oscillator</td><td>Continuous switching / clock generation</td></tr>
+      <tr><td><strong>Regenerative Feedback</strong></td><td>Cross-coupled inverters (SRAM)</td><td>Latches & stores 1 stable bit</td></tr>
+    </table>
+
+    <div class="page-footer">Page 08 • Topper's Electronics Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 9 ==================== -->
+  <div class="page" id="sec-27">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SECTIONS 27–33:</strong> Smartphone Integration, Summary, Formulas & Viva Q&A</div>
+      <div class="page-meta-box">Page: 09 (Final)</div>
+    </div>
+
+    <h2>27. How All Circuits Work Together in a Smartphone</h2>
+    <p>1. <strong>Power:</strong> SMPS charger + Buck converters $\to$ 2. <strong>Clock:</strong> Quartz crystal oscillator $\to$ 3. <strong>Audio In:</strong> Mic + Amplifier + Successive-Approximation <strong>ADC</strong> $\to$ 4. <strong>Processing:</strong> Logic gates, adders, flip-flops & SRAM inside processor (<span class="hl">Apple A18 Pro $\approx 20\text{ billion}$ transistors</span>) $\to$ 5. <strong>Audio Out:</strong> DAC + Speaker amplifier.</p>
+
+    <div id="sec-28"></div>
+    <div class="margin-tag" style="top:230px;">LAST<br>MIN<br>SHEET!</div>
+    <h2>29. Important Formulas — Quick Revision Sheet</h2>
+    <table class="hand-table">
+      <tr><th>Topic</th><th>Formula</th><th>Topic</th><th>Formula</th></tr>
+      <tr><td><strong>Ohm's Law</strong></td><td>$V = IR$ &nbsp;|&nbsp; $I = V/R$</td><td><strong>RC Time Constant</strong></td><td>$\tau = RC$</td></tr>
+      <tr><td><strong>LED Resistor</strong></td><td>$R = (V_S - V_F)/I$</td><td><strong>555 HIGH / LOW</strong></td><td>$T_H = 0.693(R_1+R_2)C$, $T_L = 0.693R_2C$</td></tr>
+      <tr><td><strong>Voltage Divider</strong></td><td>$V_{out} = V_{in}\frac{R_2}{R_1+R_2}$</td><td><strong>555 Frequency</strong></td><td>$f \approx 1.44 / [(R_1 + 2R_2)C]$</td></tr>
+      <tr><td><strong>Power & Linear Loss</strong></td><td>$P = VI$ &nbsp;|&nbsp; $P_{loss} = (V_{in}-V_{out})I$</td><td><strong>Op-Amp Non-Inv Gain</strong></td><td>$A_V = 1 + R_f/R_g$</td></tr>
+      <tr><td><strong>Efficiency</strong></td><td>$\eta = (P_{out}/P_{in})\times 100\%$</td><td><strong>Half-Adder Sum/Carry</strong></td><td>$S = A \oplus B$ &nbsp;|&nbsp; $C = A \cdot B$</td></tr>
+      <tr><td><strong>PWM & Buck Conv.</strong></td><td>$D = \frac{T_{ON}}{T}\times 100\%$ &nbsp;|&nbsp; $V_{out} = DV_{in}$</td><td><strong>Frequency Divider</strong></td><td>$f_{out} = f_{in}/2^n$</td></tr>
+    </table>
+
+    <h2>31. Top 20 Viva & Interview Rapid-Fire Revision</h2>
+    <p style="font-size:14.5px; line-height:24.5px;">
+      <strong>Q1.</strong> LED resistor limits destructive current. | <strong>Q2.</strong> Voltage divider drops voltage under load. | <strong>Q3.</strong> Bridge rectifier converts both AC halves to pulsating DC. | <strong>Q4.</strong> Filter capacitor reduces ripple. | <strong>Q5.</strong> Linear regulator wastes excess voltage as heat. | <strong>Q6.</strong> Buck converter switches & stores magnetic energy efficiently. | <strong>Q7.</strong> Flyback diode safely dissipates inductive coil spikes. | <strong>Q8.</strong> PWM controls average power via duty cycle. | <strong>Q9.</strong> Inductor stores magnetic energy & maintains current in buck converter. | <strong>Q10.</strong> $\tau = RC$ sets charge/discharge speed ($63.2\%$ at $1\tau$). | <strong>Q11.</strong> Astable 555 self-triggers continuously. | <strong>Q12.</strong> Quartz has ultra-stable piezoelectric resonance ($32,768\text{ Hz}$). | <strong>Q13.</strong> Negative feedback opposes input to stabilize gain. | <strong>Q14.</strong> Amplifier scales linearly; comparator outputs HIGH/LOW threshold decision. | <strong>Q15.</strong> NAND builds NOT, AND & OR (universal). | <strong>Q16.</strong> Half adder adds 2 bits; full adder adds 3 bits ($A, B, C_{in}$). | <strong>Q17.</strong> Odd inverter ring has inconsistent feedback + gate delay $\to$ oscillates. | <strong>Q18.</strong> Cross-coupled inverter pair has 2 stable states (1 bit). | <strong>Q19.</strong> SRAM = 6T bistable static RAM (fast, volatile, no refresh). | <strong>Q20.</strong> Flip-flop stores 1 clock-controlled bit.
+    </p>
+
+    <div class="sticky-note trick" style="margin-top:8px;">
+      <strong class="tag">🎯 5 Pillars & Study Order (Sections 32–33):</strong><br>
+      <strong>1.</strong> Control V & I (R, D, C, L) $\to$ <strong>2.</strong> Convert & Regulate Power (Rectifier, 7805, Buck) $\to$ <strong>3.</strong> Generate & Process Signals (RC, 555, Crystal, Op-Amp) $\to$ <strong>4.</strong> Digital Logic (Inverter, NAND, Adder) $\to$ <strong>5.</strong> Store Memory (Latch, Flip-Flop, SRAM). <em>All modern electronics combine these same core blocks!</em> ★
+    </div>
+
+    <div class="page-footer">Page 09 • End of Notes — Best of Luck for Exams! ★</div>
+  </div>
+
+</div>
+
+<script>
+  function jumpToSection(id) {
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function downloadNotebook() {
+    const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Electronics_Topper_Handwritten_Notes.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+</script>
+
+</body>
+</html>

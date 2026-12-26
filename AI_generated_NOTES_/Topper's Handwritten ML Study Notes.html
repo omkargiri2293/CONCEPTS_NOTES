@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Topper's Handwritten Notes - Machine Learning Complete</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    --paper-bg: #fcfaf2;
+    --line-color: #c5d9e8;
+    --margin-line: #e89999;
+    --blue-pen: #1338be;
+    --blue-pen-dark: #0c2485;
+    --red-marker: #c9182b;
+    --highlighter: rgba(255, 241, 67, 0.65);
+    --green-ink: #157347;
+    --pencil: #55595c;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #2c2f33;
+    background-image: radial-gradient(#3b3f45 1px, transparent 1px);
+    background-size: 20px 20px;
+    font-family: 'Kalam', cursive;
+    color: var(--blue-pen);
+    padding: 20px 10px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Control Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 10px;
+    z-index: 1000;
+    background: rgba(25, 27, 30, 0.92);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 50px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 25px;
+    border: 1px solid rgba(255,255,255,0.15);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+
+  .toolbar select, .toolbar button {
+    background: #3a3f47;
+    color: #fff;
+    border: 1px solid #555;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .toolbar button:hover, .toolbar select:hover {
+    background: #4f5661;
+  }
+
+  .toolbar button.primary {
+    background: #e63946;
+    border-color: #e63946;
+    font-weight: 600;
+  }
+
+  .toolbar button.primary:hover {
+    background: #d62828;
+  }
+
+  .badge-scan {
+    background: #ffd166;
+    color: #1d1e20;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Notebook Page Styling */
+  .notebook-container {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    flex-direction: column;
+    gap: 35px;
+  }
+
+  .page {
+    position: relative;
+    background-color: var(--paper-bg);
+    background-image: 
+      linear-gradient(to right, transparent 68px, var(--margin-line) 68px, var(--margin-line) 70px, transparent 70px),
+      linear-gradient(to right, transparent 73px, var(--margin-line) 73px, var(--margin-line) 74px, transparent 74px),
+      repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, var(--line-color) 31px, var(--line-color) 32px);
+    background-position: 0 0, 0 0, 0 78px;
+    padding: 25px 38px 45px 92px;
+    border-radius: 4px 14px 14px 4px;
+    box-shadow: 
+      -6px 0 12px rgba(0,0,0,0.25),
+      0 15px 35px rgba(0,0,0,0.45),
+      inset 18px 0 28px -12px rgba(0,0,0,0.12);
+    min-height: 1180px;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+
+  /* Subtle paper grain & scanned lighting vignette */
+  .page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 65%, rgba(168, 155, 130, 0.14) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Spiral / Punch Holes */
+  .holes {
+    position: absolute;
+    left: 20px;
+    top: 40px;
+    bottom: 40px;
+    width: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .hole {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #2c2f33;
+    box-shadow: inset 2px 3px 5px rgba(0,0,0,0.75), 0 1px 1px rgba(255,255,255,0.6);
+  }
+
+  /* Top Header Box on Page */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--red-marker);
+    padding-bottom: 6px;
+    margin-bottom: 18px;
+    font-family: 'Caveat', cursive;
+    font-size: 19px;
+    color: var(--red-marker);
+  }
+
+  .page-meta-box {
+    border: 1.5px solid var(--red-marker);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 15px;
+    line-height: 1.2;
+    transform: rotate(-0.6deg);
+    background: rgba(255,255,255,0.5);
+  }
+
+  /* Typography & Pens */
+  .part-banner {
+    font-family: 'Caveat', cursive;
+    font-size: 31px;
+    font-weight: 700;
+    color: var(--red-marker);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border: 2.5px solid var(--red-marker);
+    border-radius: 12px 4px 14px 6px;
+    padding: 6px 16px;
+    margin: 14px 0 18px;
+    display: inline-block;
+    background: rgba(255, 235, 238, 0.45);
+    transform: rotate(-0.5deg);
+    box-shadow: 2px 3px 0px rgba(201, 24, 43, 0.2);
+  }
+
+  h2 {
+    font-family: 'Caveat', cursive;
+    font-size: 27px;
+    font-weight: 700;
+    color: var(--red-marker);
+    margin: 18px 0 8px;
+    line-height: 1.15;
+    position: relative;
+    display: inline-block;
+  }
+
+  h2::after {
+    content: "";
+    display: block;
+    height: 3px;
+    width: 102%;
+    background: var(--red-marker);
+    border-radius: 50%;
+    transform: rotate(-0.4deg);
+    margin-top: 1px;
+  }
+
+  h3 {
+    font-family: 'Caveat', cursive;
+    font-size: 22px;
+    font-weight: 700;
+    color: #a61121;
+    margin: 12px 0 5px;
+    text-decoration: underline wavy rgba(201, 24, 43, 0.5);
+  }
+
+  p, li, td, th {
+    font-family: 'Kalam', cursive;
+    font-size: 16.5px;
+    line-height: 32px; /* Matches ruled lines! */
+    color: var(--blue-pen);
+    letter-spacing: 0.2px;
+  }
+
+  ul, ol {
+    margin-left: 22px;
+    margin-bottom: 10px;
+  }
+
+  li {
+    margin-bottom: 2px;
+  }
+
+  li::marker {
+    color: var(--red-marker);
+    font-weight: bold;
+  }
+
+  /* Yellow Highlighter */
+  .hl {
+    background: linear-gradient(104deg, rgba(255,241,67,0) 0.9%, rgba(255,241,67,0.85) 2.4%, rgba(255,241,67,0.55) 5.8%, rgba(255,241,67,0.75) 93%, rgba(255,241,67,0.3) 98%);
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 700;
+    color: #0b1d6b;
+  }
+
+  /* Rough Hand-drawn Circle & Underline */
+  .circle {
+    border: 2px solid var(--red-marker);
+    border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+    padding: 1px 8px;
+    display: inline-block;
+    transform: rotate(-1.2deg);
+    font-weight: 700;
+    color: var(--red-marker);
+  }
+
+  .u-red {
+    border-bottom: 2.5px solid var(--red-marker);
+    border-radius: 2px;
+    padding-bottom: 1px;
+  }
+
+  .u-double {
+    border-bottom: 3px double var(--red-marker);
+  }
+
+  /* Formula Box */
+  .formula-box {
+    background: rgba(255, 249, 196, 0.7);
+    border: 2px dashed var(--red-marker);
+    border-radius: 10px 6px 12px 8px;
+    padding: 8px 16px;
+    margin: 10px 0 14px;
+    display: inline-block;
+    font-weight: 700;
+    color: #091859;
+    transform: rotate(-0.3deg);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.06);
+  }
+
+  /* Topper Sticky / Callout Notes */
+  .sticky-note {
+    background: #fff9b1;
+    border-left: 4px solid #e63946;
+    padding: 8px 14px;
+    margin: 12px 0;
+    border-radius: 2px 10px 10px 2px;
+    box-shadow: 2px 3px 6px rgba(0,0,0,0.1);
+    transform: rotate(0.5deg);
+    font-size: 15.5px;
+    line-height: 26px;
+    color: #2b2d42;
+  }
+
+  .sticky-note strong {
+    color: var(--red-marker);
+    font-family: 'Caveat', cursive;
+    font-size: 20px;
+  }
+
+  /* Margin Annotations & Doodles */
+  .margin-tag {
+    position: absolute;
+    left: 6px;
+    width: 58px;
+    font-family: 'Caveat', cursive;
+    font-size: 14px;
+    line-height: 1.1;
+    font-weight: 700;
+    color: var(--red-marker);
+    text-align: center;
+    transform: rotate(-7deg);
+    border: 1.5px solid var(--red-marker);
+    border-radius: 8px;
+    padding: 2px;
+    background: rgba(255, 241, 67, 0.45);
+    z-index: 4;
+  }
+
+  .doodle-corner {
+    float: right;
+    margin: 4px 0 8px 14px;
+    shape-outside: margin-box;
+  }
+
+  /* Hand-drawn Tables */
+  table.hand-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 16px;
+    background: rgba(255, 255, 255, 0.45);
+    transform: rotate(-0.2deg);
+  }
+
+  table.hand-table th {
+    border: 2px solid var(--red-marker);
+    color: var(--red-marker);
+    font-family: 'Caveat', cursive;
+    font-size: 20px;
+    padding: 4px 10px;
+    background: rgba(255, 235, 238, 0.5);
+    text-align: left;
+  }
+
+  table.hand-table td {
+    border: 1.5px solid var(--blue-pen);
+    padding: 3px 10px;
+    line-height: 24px;
+    font-size: 15.5px;
+  }
+
+  /* Two-column layout for text + diagram */
+  .split-row {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .split-text {
+    flex: 1 1 54%;
+  }
+
+  .split-diagram {
+    flex: 1 1 40%;
+    min-width: 250px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1.5px solid rgba(19, 56, 190, 0.35);
+    border-radius: 12px 6px 14px 8px;
+    padding: 8px;
+    text-align: center;
+    transform: rotate(0.6deg);
+    box-shadow: 2px 3px 0 rgba(19,56,190,0.08);
+  }
+
+  .diagram-caption {
+    font-family: 'Caveat', cursive;
+    font-size: 16px;
+    color: var(--red-marker);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  /* Hand-drawn Code Box */
+  .code-sketch {
+    font-family: 'Patrick Hand', cursive;
+    background: rgba(232, 241, 250, 0.7);
+    border: 1.8px solid var(--blue-pen);
+    border-radius: 8px;
+    padding: 6px 14px;
+    margin: 8px 0;
+    display: inline-block;
+    line-height: 24px;
+    color: #0b2265;
+  }
+
+  .page-footer {
+    position: absolute;
+    bottom: 14px;
+    right: 32px;
+    font-family: 'Caveat', cursive;
+    font-size: 18px;
+    color: var(--red-marker);
+    font-weight: 700;
+  }
+
+  /* Natural handwriting tilt variations */
+  .tilt-l { transform: rotate(-0.35deg); }
+  .tilt-r { transform: rotate(0.35deg); }
+
+  /* Print Styles */
+  @media print {
+    body {
+      background: none;
+      padding: 0;
+    }
+    .toolbar {
+      display: none !important;
+    }
+    .notebook-container {
+      max-width: 100%;
+      gap: 0;
+    }
+    .page {
+      box-shadow: none;
+      border-radius: 0;
+      page-break-after: always;
+      margin: 0;
+      width: 100%;
+      min-height: 100vh;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .page {
+      padding: 20px 18px 40px 76px;
+    }
+    .split-row {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating Revision Toolbar -->
+<div class="toolbar">
+  <span class="badge-scan">★ Topper's Scanned Notebook</span>
+  <select id="partJump" onchange="jumpToSection(this.value)">
+    <option value="">Jump to Chapter / Part...</option>
+    <option value="sec-obj">1. Learning Objectives</option>
+    <option value="part-1">Part 1: Foundations of AI (2–4)</option>
+    <option value="part-2">Part 2: Data & Math Rep. (5–8)</option>
+    <option value="part-3">Part 3: Models & Training (9–11)</option>
+    <option value="part-4">Part 4: Gradient Descent (12–16)</option>
+    <option value="part-5">Part 5: Types of ML & Metrics (17–23)</option>
+    <option value="part-6">Part 6: Classical ML Algos (24–26)</option>
+    <option value="part-7">Part 7: Generalization (27–31)</option>
+    <option value="part-8">Part 8: Unsupervised & SSL (32–36)</option>
+    <option value="part-9">Part 9: Neural Networks (37–49)</option>
+    <option value="part-10">Part 10: GPU & Deep Learning (50–51)</option>
+    <option value="part-11">Part 11: CNNs (52–56)</option>
+    <option value="part-12">Part 12: Text & Embeddings (57–59)</option>
+    <option value="part-13">Part 13: RNNs & Attention (60–65)</option>
+    <option value="part-14">Part 14: Transformers & LLMs (66–76)</option>
+    <option value="part-15">Part 15: Reinforcement Learning (77–83)</option>
+    <option value="part-16">Part 16: Generative AI (84–87)</option>
+    <option value="part-17">Part 17: Audio & Multimodal (88–89)</option>
+    <option value="part-18">Part 18: Deployment & RAG (90–95)</option>
+    <option value="part-19">Part 19: AI Agents (96)</option>
+    <option value="part-20">Part 20: Concept Map & Workflow (97–98)</option>
+    <option value="part-21">Part 21: Q&A, Formulas & Map (99–101)</option>
+  </select>
+  <button class="primary" onclick="window.print()">🖨️ Save / Print Scanned PDF</button>
+</div>
+
+<div class="notebook-container">
+
+  <!-- ==================== PAGE 1 ==================== -->
+  <div class="page" id="sec-obj">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>SUBJECT:</strong> Artificial Intelligence & Machine Learning</div>
+      <div class="page-meta-box">Page: 01<br>Status: <span class="hl">100% Exam Ready</span></div>
+    </div>
+
+    <div style="text-align:center; margin-bottom:14px;">
+      <div class="part-banner" style="font-size:34px;">MACHINE LEARNING — COMPLETE NOTES</div>
+      <div style="font-family:'Caveat',cursive; font-size:21px; color:var(--blue-pen-dark); font-weight:700;">
+        From Basic Concepts to Neural Networks, Transformers, LLMs & Generative AI
+      </div>
+    </div>
+
+    <!-- Cute Doodle + Objectives -->
+    <div class="split-row">
+      <div class="split-text">
+        <h2>1. Learning Objectives</h2>
+        <p>After studying these notes, you should be able to:</p>
+        <ol>
+          <li>Understand <span class="hl">AI, machine learning & deep learning</span>.</li>
+          <li>Understand datasets, features, labels & tensors.</li>
+          <li>Explain models, parameters, training & inference.</li>
+          <li>Understand regression, classification & clustering.</li>
+          <li>Explain loss functions & gradient descent.</li>
+          <li>Understand overfitting, underfitting & model evaluation.</li>
+          <li>Explain neural networks, activation functions & backpropagation.</li>
+          <li>Understand CNNs, RNNs, attention & transformers.</li>
+          <li>Explain large language models & generative AI.</li>
+          <li>Understand reinforcement learning, diffusion models & AI agents.</li>
+          <li>Understand practical techniques: <span class="hl">quantization, LoRA & RAG</span>.</li>
+        </ol>
+      </div>
+      <div class="split-diagram">
+        <!-- Hand-drawn DNN Sketch -->
+        <svg viewBox="0 0 260 220" width="100%">
+          <text x="130" y="18" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="17" font-weight="bold">Deep Neural Network (DNN)</text>
+          <!-- Connections -->
+          <g stroke="#1338be" stroke-width="1.2" opacity="0.55">
+            <line x1="45" y1="55" x2="105" y2="45"/><line x1="45" y1="55" x2="105" y2="90"/><line x1="45" y1="55" x2="105" y2="135"/><line x1="45" y1="55" x2="105" y2="175"/>
+            <line x1="45" y1="110" x2="105" y2="45"/><line x1="45" y1="110" x2="105" y2="90"/><line x1="45" y1="110" x2="105" y2="135"/><line x1="45" y1="110" x2="105" y2="175"/>
+            <line x1="45" y1="165" x2="105" y2="45"/><line x1="45" y1="165" x2="105" y2="90"/><line x1="45" y1="165" x2="105" y2="135"/><line x1="45" y1="165" x2="105" y2="175"/>
+            <line x1="105" y1="45" x2="165" y2="65"/><line x1="105" y1="45" x2="165" y2="115"/><line x1="105" y1="45" x2="165" y2="160"/>
+            <line x1="105" y1="90" x2="165" y2="65"/><line x1="105" y1="90" x2="165" y2="115"/><line x1="105" y1="90" x2="165" y2="160"/>
+            <line x1="105" y1="135" x2="165" y2="65"/><line x1="105" y1="135" x2="165" y2="115"/><line x1="105" y1="135" x2="165" y2="160"/>
+            <line x1="105" y1="175" x2="165" y2="65"/><line x1="105" y1="175" x2="165" y2="115"/><line x1="105" y1="175" x2="165" y2="160"/>
+            <line x1="165" y1="65" x2="220" y2="90"/><line x1="165" y1="65" x2="220" y2="135"/>
+            <line x1="165" y1="115" x2="220" y2="90"/><line x1="165" y1="115" x2="220" y2="135"/>
+            <line x1="165" y1="160" x2="220" y2="90"/><line x1="165" y1="160" x2="220" y2="135"/>
+          </g>
+          <!-- Input Nodes -->
+          <circle cx="45" cy="55" r="10" fill="#fff9b1" stroke="#1338be" stroke-width="2"/>
+          <circle cx="45" cy="110" r="10" fill="#fff9b1" stroke="#1338be" stroke-width="2"/>
+          <circle cx="45" cy="165" r="10" fill="#fff9b1" stroke="#1338be" stroke-width="2"/>
+          <!-- Hidden 1 -->
+          <circle cx="105" cy="45" r="10" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <circle cx="105" cy="90" r="10" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <circle cx="105" cy="135" r="10" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <circle cx="105" cy="175" r="10" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <!-- Hidden 2 -->
+          <circle cx="165" cy="65" r="10" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <circle cx="165" cy="115" r="10" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <circle cx="165" cy="160" r="10" fill="#e0fbfc" stroke="#1338be" stroke-width="2"/>
+          <!-- Output -->
+          <circle cx="220" cy="90" r="10" fill="#ffccd5" stroke="#c9182b" stroke-width="2"/>
+          <circle cx="220" cy="135" r="10" fill="#ffccd5" stroke="#c9182b" stroke-width="2"/>
+          <text x="45" y="198" text-anchor="middle" fill="#1338be" font-family="Kalam" font-size="12">Input</text>
+          <text x="135" y="198" text-anchor="middle" fill="#1338be" font-family="Kalam" font-size="12">Hidden Layers</text>
+          <text x="220" y="198" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="12">Output</text>
+        </svg>
+        <div class="diagram-caption">Fig 1.1: Multi-layer ANN Architecture</div>
+      </div>
+    </div>
+
+    <div id="part-1" class="part-banner">PART 1 — FOUNDATIONS OF ARTIFICIAL INTELLIGENCE</div>
+
+    <div class="margin-tag" style="top:640px;">IMP<br>DEF!</div>
+    <h2>2. What is Artificial Intelligence (AI)?</h2>
+    <p><span class="hl">Artificial Intelligence (AI)</span> is the broad field of computer science that focuses on developing computer systems capable of performing tasks that normally require <span class="u-red">human-like intelligence</span>.</p>
+    <ul>
+      <li><strong>Examples:</strong> Recognizing faces, understanding speech, translating languages, playing strategic games, making recommendations, answering questions.</li>
+    </ul>
+
+    <div class="split-row">
+      <div class="split-text">
+        <p>Traditionally, programming works by <span class="u-red">explicitly defining rules</span>:</p>
+        <div class="code-sketch">
+          IF temperature &gt; 40°C:<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;TURN ON FAN<br>
+          ELSE:<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;TURN OFF FAN
+        </div>
+        <p><strong>Problem:</strong> How can a computer identify whether an image contains a <span class="circle">cat</span>? Hard-coding rules fails because cats have different sizes, colors, positions, lighting conditions, & similar animals exist. Writing millions of conditions is impractical!</p>
+      </div>
+      <div class="split-diagram">
+        <!-- Cute Cat vs Rules Doodle -->
+        <svg viewBox="0 0 220 155" width="100%">
+          <!-- Cute cat head -->
+          <polygon points="75,55 85,25 102,45" fill="#fff9b1" stroke="#1338be" stroke-width="2"/>
+          <polygon points="145,55 135,25 118,45" fill="#fff9b1" stroke="#1338be" stroke-width="2"/>
+          <circle cx="110" cy="70" r="35" fill="#fff9b1" stroke="#1338be" stroke-width="2"/>
+          <circle cx="98" cy="63" r="3.5" fill="#1338be"/>
+          <circle cx="122" cy="63" r="3.5" fill="#1338be"/>
+          <polygon points="106,72 114,72 110,77" fill="#c9182b"/>
+          <path d="M 102 82 Q 110 88 118 82" fill="none" stroke="#1338be" stroke-width="1.8"/>
+          <line x1="65" y1="70" x2="88" y2="72" stroke="#1338be" stroke-width="1.5"/>
+          <line x1="65" y1="78" x2="88" y2="76" stroke="#1338be" stroke-width="1.5"/>
+          <line x1="132" y1="72" x2="155" y2="70" stroke="#1338be" stroke-width="1.5"/>
+          <line x1="132" y1="76" x2="155" y2="78" stroke="#1338be" stroke-width="1.5"/>
+          <text x="110" y="125" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Hard-coding "Cat" = Impossible!</text>
+          <text x="110" y="143" text-anchor="middle" fill="#1338be" font-family="Kalam" font-size="13">→ Solution: Learn from data (ML)</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="page-footer">Page 01 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 2 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 1:</strong> Foundations of AI (Contd.)</div>
+      <div class="page-meta-box">Page: 02</div>
+    </div>
+
+    <h2>3. What is Machine Learning (ML)?</h2>
+    <p><span class="hl">Machine Learning</span> is a subset of AI in which computers <span class="u-red">learn patterns from data</span> rather than relying entirely on explicitly programmed rules.</p>
+    <ul>
+      <li><strong>Basic Principle:</strong> Provide thousands of images of cats & non-cats → algorithm learns patterns → classifies new images.</li>
+    </ul>
+
+    <div class="split-row">
+      <div class="split-text">
+        <h3>Traditional Programming vs Machine Learning</h3>
+        <table class="hand-table">
+          <tr><th>Traditional Programming</th><th>Machine Learning</th></tr>
+          <tr><td>Programmer writes rules</td><td>Algorithm learns patterns</td></tr>
+          <tr><td>Input + Rules → Output</td><td>Input + Examples → Trained Model</td></tr>
+          <tr><td>Rules are explicitly defined</td><td>Rules are learned from data</td></tr>
+          <tr><td>Useful for clearly defined logic</td><td>Useful for complex pattern recognition</td></tr>
+        </table>
+      </div>
+      <div class="split-diagram">
+        <svg viewBox="0 0 240 165" width="100%">
+          <text x="120" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Paradigm Shift</text>
+          <rect x="10" y="26" width="95" height="36" rx="6" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="57" y="48" text-anchor="middle" fill="#1338be" font-family="Kalam" font-size="12">Data + Rules</text>
+          <path d="M 105 44 L 135 44" stroke="#1338be" stroke-width="2" marker-end="url(#arrow)"/>
+          <rect x="138" y="26" width="90" height="36" rx="6" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="183" y="48" text-anchor="middle" fill="#1338be" font-family="Kalam" font-size="12">Answers</text>
+          <text x="120" y="76" text-anchor="middle" fill="#555" font-family="Caveat" font-size="14">--- vs ML ---</text>
+          <rect x="10" y="86" width="95" height="36" rx="6" fill="#fff9b1" stroke="#c9182b" stroke-width="1.8"/>
+          <text x="57" y="108" text-anchor="middle" fill="#1338be" font-family="Kalam" font-size="12">Data + Answers</text>
+          <path d="M 105 104 L 135 104" stroke="#c9182b" stroke-width="2"/>
+          <polygon points="133,100 140,104 133,108" fill="#c9182b"/>
+          <rect x="140" y="86" width="90" height="36" rx="6" fill="#ffccd5" stroke="#c9182b" stroke-width="1.8"/>
+          <text x="185" y="108" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="12" font-weight="bold">Learned Rules</text>
+        </svg>
+      </div>
+    </div>
+
+    <h3>3.1 How Machine Learning Works (7 Steps)</h3>
+    <p>1. Collect data → 2. Clean & prepare data → 3. Select algorithm → 4. Train model → 5. Evaluate performance → 6. Improve model → 7. Predict new results.</p>
+
+    <div class="margin-tag" style="top:540px;">EXAM<br>FAV!</div>
+    <h2>4. Relationship Between AI, ML & Deep Learning</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <table class="hand-table">
+          <tr><th>Term</th><th>Meaning</th><th>Example</th></tr>
+          <tr><td><strong>AI</strong></td><td>Broad field of intelligent systems</td><td>Rule-based chatbot</td></tr>
+          <tr><td><strong>ML</strong></td><td>AI systems that learn from data</td><td>Spam classifier</td></tr>
+          <tr><td><strong>Deep Learning</strong></td><td>ML using neural networks with multiple hidden layers</td><td>Image recognition, LLMs</td></tr>
+        </table>
+        <div class="formula-box">
+          <strong>Hierarchy:</strong> $\boxed{AI \supset ML \supset Deep\ Learning}$
+        </div>
+        <p>Deep learning is a subset of ML, which itself is a subset of AI.</p>
+      </div>
+      <div class="split-diagram">
+        <!-- Concentric Circles Diagram -->
+        <svg viewBox="0 0 220 195" width="100%">
+          <circle cx="110" cy="100" r="85" fill="rgba(224,251,252,0.7)" stroke="#1338be" stroke-width="2"/>
+          <text x="110" y="34" text-anchor="middle" fill="#1338be" font-family="Caveat" font-size="18" font-weight="bold">AI (Broad Field)</text>
+          <circle cx="110" cy="112" r="60" fill="rgba(255,249,177,0.8)" stroke="#c9182b" stroke-width="2"/>
+          <text x="110" y="72" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="17" font-weight="bold">Machine Learning</text>
+          <circle cx="110" cy="126" r="35" fill="rgba(255,204,213,0.9)" stroke="#091859" stroke-width="2"/>
+          <text x="110" y="123" text-anchor="middle" fill="#091859" font-family="Caveat" font-size="15" font-weight="bold">Deep</text>
+          <text x="110" y="139" text-anchor="middle" fill="#091859" font-family="Caveat" font-size="15" font-weight="bold">Learning</text>
+        </svg>
+      </div>
+    </div>
+
+    <div id="part-2" class="part-banner">PART 2 — DATA & MATHEMATICAL REPRESENTATION</div>
+
+    <h2>5. Understanding a Dataset</h2>
+    <p>A <span class="hl">dataset</span> is a collection of data used to train & evaluate an ML model (commonly a table).</p>
+    <table class="hand-table">
+      <tr><th>House</th><th>Size (sq. ft.)</th><th>Bedrooms</th><th>Distance to market (km)</th><th>Price (₹)</th></tr>
+      <tr><td>A</td><td>800</td><td>2</td><td>1.0</td><td>30 lakh</td></tr>
+      <tr><td>B</td><td>1200</td><td>3</td><td>0.5</td><td>50 lakh</td></tr>
+      <tr><td>C</td><td>1500</td><td>3</td><td>2.0</td><td>65 lakh</td></tr>
+      <tr><td>D</td><td>2000</td><td>4</td><td>1.5</td><td>90 lakh</td></tr>
+    </table>
+    <ul>
+      <li><strong>1. Sample:</strong> One individual observation / row (e.g., One house).</li>
+      <li><strong>2. Feature:</strong> Input property used for prediction (Size, Bedrooms, Distance).</li>
+      <li><strong>3. Label / Target:</strong> Output expected to predict (House price).</li>
+      <li><strong>4. Dataset:</strong> Complete collection of samples, features & labels.</li>
+    </ul>
+
+    <div class="page-footer">Page 02 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 3 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 2:</strong> Data & Mathematical Representation</div>
+      <div class="page-meta-box">Page: 03</div>
+    </div>
+
+    <h2>6. Data Cleaning and Preprocessing</h2>
+    <p>Real-world data may contain: missing values, incorrect entries, duplicate records, inconsistent formats, & outliers. <span class="hl">Data cleaning</span> identifies & corrects these.</p>
+    <ul>
+      <li><strong>6.1 Missing Values:</strong> e.g., Age 25 → Salary: <em>Missing</em>. Treatments: (1) Remove incomplete samples, (2) Replace with <span class="u-red">mean or median</span>, (3) Advanced imputation.</li>
+      <li><strong>6.2 Outliers:</strong> Data point differing significantly from general pattern (e.g., houses ₹30–90 lakh, one shows ₹1). Investigate first — some extremes are genuine!</li>
+    </ul>
+    <div class="sticky-note">
+      <strong>★ Exam Tip (GIGO Principle):</strong> <span class="hl">Garbage In, Garbage Out (GIGO)</span> — Poor-quality training data produces poor-quality predictions!
+    </div>
+
+    <h2>7. Converting Data into Numbers</h2>
+    <ul>
+      <li><strong>7.1 Image Representation:</strong> Digital image = grid of pixels. RGB image has 3 values (0–255 in 8-bit): $Pixel = (255, 0, 0)$ = pure red.</li>
+      <li><strong>7.2 Sound Representation:</strong> Digital samples of air-pressure variations. CD-quality audio: 44,100 samples/sec, 16-bit, 2 stereo channels → $44100 \times 2 = \mathbf{88,200}$ samples/sec.</li>
+      <li><strong>7.3 Categorical Data — <span class="hl">One-Hot Encoding</span>:</strong> Converts categories into binary columns without assigning artificial numerical order.</li>
+    </ul>
+    <table class="hand-table" style="width:65%;">
+      <tr><th>City</th><th>Pune</th><th>Mumbai</th><th>Delhi</th></tr>
+      <tr><td>Pune</td><td>1</td><td>0</td><td>0</td></tr>
+      <tr><td>Mumbai</td><td>0</td><td>1</td><td>0</td></tr>
+      <tr><td>Delhi</td><td>0</td><td>0</td><td>1</td></tr>
+    </table>
+
+    <div class="margin-tag" style="top:640px;">MUST<br>KNOW!</div>
+    <h2>8. Scalars, Vectors, Matrices and Tensors</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>1. Scalar (0D):</strong> Single number → $x = 5$</li>
+          <li><strong>2. Vector (1D):</strong> One-dimensional list → $V = [2, 4, 6]$</li>
+          <li><strong>3. Matrix (2D):</strong> 2D arrangement → $M = \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}$</li>
+          <li><strong>4. Tensor (nD):</strong> Multidimensional array. RGB image = 3D tensor: <span class="hl">$Height \times Width \times 3$</span> (3 = RGB channels).</li>
+        </ul>
+        <h3>8.1 Feature Vector</h3>
+        <p>Every sample = point in multidimensional feature space: $X = [1200, 3, 0.5]$.<br>
+        • 2 features → 2D space | • 3 features → 3D space | • 1000 features → 1000D space.</p>
+      </div>
+      <div class="split-diagram">
+        <!-- Tensor visual -->
+        <svg viewBox="0 0 220 185" width="100%">
+          <text x="110" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Data Structures</text>
+          <!-- Scalar -->
+          <rect x="20" y="30" width="28" height="28" fill="#fff9b1" stroke="#1338be" stroke-width="1.5"/>
+          <text x="34" y="49" text-anchor="middle" fill="#1338be" font-size="13">5</text>
+          <text x="34" y="72" text-anchor="middle" fill="#1338be" font-size="11">Scalar</text>
+          <!-- Vector -->
+          <rect x="85" y="30" width="25" height="25" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <rect x="110" y="30" width="25" height="25" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <rect x="135" y="30" width="25" height="25" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="122" y="72" text-anchor="middle" fill="#1338be" font-size="11">Vector (1D)</text>
+          <!-- Tensor 3D cube -->
+          <rect x="75" y="95" width="60" height="50" fill="rgba(255,204,213,0.7)" stroke="#c9182b" stroke-width="1.5"/>
+          <rect x="85" y="88" width="60" height="50" fill="rgba(255,249,177,0.7)" stroke="#1338be" stroke-width="1.5"/>
+          <rect x="95" y="81" width="60" height="50" fill="rgba(224,251,252,0.8)" stroke="#1338be" stroke-width="1.5"/>
+          <text x="120" y="165" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="15" font-weight="bold">3D Tensor (H × W × 3)</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="page-footer">Page 03 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 4 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 3:</strong> Models, Parameters & Training</div>
+      <div class="page-meta-box">Page: 04</div>
+    </div>
+
+    <div id="part-3" class="part-banner">PART 3 — MODELS, PARAMETERS AND TRAINING</div>
+
+    <h2>9. What is a Machine Learning Model?</h2>
+    <p>A <span class="hl">model</span> is a mathematical function that learns relationships from data & produces predictions:</p>
+    <div class="formula-box">$\boxed{\hat{y} = f(x; \theta)}$ &nbsp; ($x$=Input, $f$=Model function, $\theta$=Parameters, $\hat{y}$=Predicted output)</div>
+
+    <ul>
+      <li><strong>9.1 Parameters ($\theta$):</strong> Adjustable internal knobs learned during training (e.g., <span class="u-red">weights & biases</span>).</li>
+      <li><strong>9.2 Training:</strong> Adjusting model parameters using data to minimize prediction error.</li>
+      <li><strong>9.3 Inference:</strong> Using a trained model to make predictions on new input data.</li>
+    </ul>
+
+    <table class="hand-table">
+      <tr><th>Training</th><th>Inference</th></tr>
+      <tr><td>Model learns patterns</td><td>Model uses learned patterns</td></tr>
+      <tr><td>Parameters are updated</td><td>Parameters are generally fixed</td></tr>
+      <tr><td>Uses training data</td><td>Uses new input data</td></tr>
+      <tr><td>Computationally intensive optimization</td><td>Prediction process</td></tr>
+    </table>
+
+    <h2>10. Linear Regression</h2>
+    <p>Supervised ML algorithm predicting a <span class="hl">continuous numerical value</span> using a linear relationship (e.g., house price from size).</p>
+    <div class="split-row">
+      <div class="split-text">
+        <div class="formula-box">$\boxed{y = wx + b}$</div>
+        <ul>
+          <li><strong>10.1 Weight ($w$):</strong> Determines <span class="u-red">slope</span> of the line. Larger positive $w$ → output rises faster.</li>
+          <li><strong>10.2 Bias ($b$):</strong> Shifts line vertically; allows non-zero output when $x = 0$.</li>
+          <li><strong>10.3 Example:</strong> If $y = 5x + 10$ & $x = 4 \implies y = 5(4) + 10 = \mathbf{30}$.</li>
+          <li><strong>10.4 Multiple Linear Regression:</strong> $\hat{y} = w_1x_1 + w_2x_2 + \cdots + w_nx_n + b$</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- Linear Regression Graph -->
+        <svg viewBox="0 0 220 165" width="100%">
+          <line x1="30" y1="135" x2="200" y2="135" stroke="#1338be" stroke-width="2"/>
+          <line x1="30" y1="135" x2="30" y2="20" stroke="#1338be" stroke-width="2"/>
+          <text x="195" y="150" fill="#1338be" font-size="12">x</text>
+          <text x="16" y="25" fill="#1338be" font-size="12">y</text>
+          <!-- Dots -->
+          <circle cx="50" cy="115" r="3.5" fill="#1338be"/><circle cx="75" cy="95" r="3.5" fill="#1338be"/>
+          <circle cx="105" cy="85" r="3.5" fill="#1338be"/><circle cx="135" cy="60" r="3.5" fill="#1338be"/>
+          <circle cx="170" cy="40" r="3.5" fill="#1338be"/>
+          <!-- Best fit line -->
+          <line x1="30" y1="122" x2="190" y2="28" stroke="#c9182b" stroke-width="2.5"/>
+          <text x="120" y="32" fill="#c9182b" font-family="Caveat" font-size="15" font-weight="bold">y = wx + b</text>
+          <text x="48" y="128" fill="#157347" font-size="11">b (intercept)</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="margin-tag" style="top:860px;">FORMULA<br>IMP!</div>
+    <h2>11. Loss Function</h2>
+    <p>Measures how wrong the model's predictions are. <span class="circle">Training Goal: Minimize Loss</span></p>
+    <ul>
+      <li><strong>11.1 Mean Squared Error (MSE):</strong> <span class="formula-box" style="padding:3px 10px; margin:2px 0;">$MSE = \frac{1}{N}\sum_{i=1}^{N}(y_i - \hat{y}_i)^2$</span></li>
+      <li><strong>11.2 Why square the error?</strong> (1) Negative & positive errors don't cancel, (2) Large errors get heavier penalties, (3) Mathematically convenient (smooth/differentiable) for optimization.</li>
+      <li><strong>Example:</strong> Actual: $10, 20, 30$ | Predicted: $12, 18, 27 \implies$ Errors: $-2, 2, 3 \implies$ Squared: $4, 4, 9 \implies MSE = \frac{4+4+9}{3} = \mathbf{5.67}$.</li>
+    </ul>
+
+    <div class="page-footer">Page 04 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 5 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 4:</strong> Optimization & Gradient Descent</div>
+      <div class="page-meta-box">Page: 05</div>
+    </div>
+
+    <div id="part-4" class="part-banner">PART 4 — OPTIMIZATION AND GRADIENT DESCENT</div>
+
+    <h2>12. What is Gradient Descent?</h2>
+    <p>An optimization algorithm used to <span class="hl">minimize a model's loss</span> by adjusting its parameters. Analogy: Standing on a hill blindfolded → feel slope → step downhill → repeat until lowest point.</p>
+
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>12.1 Gradient ($\nabla L$):</strong> Vector of partial derivatives pointing in the direction of <span class="u-red">steepest increase</span>. We move in the <strong>opposite direction</strong> ($-$).</li>
+          <li><strong>12.2 Equation:</strong> <span class="formula-box" style="padding:4px 12px;">$\boxed{\theta_{new} = \theta_{old} - \eta \nabla L(\theta)}$</span></li>
+          <li><strong>12.3 Learning Rate ($\eta$):</strong> Controls step size.<br>
+            • <em>Too small:</em> Training becomes very slow.<br>
+            • <em>Too large:</em> Overshoots minimum or diverges!</li>
+          <li><strong>12.4 Minima:</strong> <em>Global minimum</em> = lowest loss overall; <em>Local minimum</em> = lowest only nearby. (Also saddle points & flat regions).</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- Gradient Descent Bowl Sketch -->
+        <svg viewBox="0 0 220 175" width="100%">
+          <text x="110" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Gradient Descent Curve</text>
+          <path d="M 25 35 Q 110 185 195 35" fill="none" stroke="#1338be" stroke-width="2.5"/>
+          <circle cx="45" cy="68" r="5" fill="#c9182b"/>
+          <path d="M 48 73 Q 65 95 75 103" fill="none" stroke="#c9182b" stroke-width="1.8" stroke-dasharray="3,2"/>
+          <circle cx="78" cy="105" r="4.5" fill="#c9182b"/>
+          <path d="M 82 108 Q 95 116 106 118" fill="none" stroke="#c9182b" stroke-width="1.8" stroke-dasharray="3,2"/>
+          <circle cx="110" cy="118" r="5.5" fill="#157347"/>
+          <text x="110" y="140" text-anchor="middle" fill="#157347" font-family="Caveat" font-size="15" font-weight="bold">Global Minimum</text>
+          <text x="165" y="65" fill="#1338be" font-size="11">Step = η∇L</text>
+        </svg>
+      </div>
+    </div>
+
+    <h2>13. Stochastic Gradient Descent (SGD)</h2>
+    <ul>
+      <li><strong>13.1 Batch GD:</strong> Uses <span class="u-red">entire training dataset</span> per update (slow on huge data).</li>
+      <li><strong>13.2 Stochastic GD (SGD):</strong> Uses <span class="u-red">1 randomly selected sample</span> per update (noisy but fast).</li>
+      <li><strong>13.3 Mini-batch GD:</strong> Uses a <span class="hl">small group of samples</span> per update — best balance of speed & gradient stability!</li>
+    </ul>
+
+    <div class="margin-tag" style="top:645px;">NUMERICAL<br>TRAP!</div>
+    <h2>14. Epoch, Batch Size and Iteration</h2>
+    <ul>
+      <li><strong>Epoch:</strong> One complete pass through the entire training dataset.</li>
+      <li><strong>Batch Size:</strong> Number of samples processed before one parameter update.</li>
+      <li><strong>Iteration:</strong> One parameter update.</li>
+    </ul>
+    <div class="sticky-note">
+      <strong>★ Solved Exam Example:</strong> Dataset = $1000$ samples, Batch size = $100 \implies$ Iterations/epoch $= \frac{1000}{100} = \mathbf{10}$. So, <span class="hl">1 Epoch = 10 Iterations</span> | <span class="hl">10 Epochs = 100 Iterations</span>.
+    </div>
+
+    <h2>15. Adam Optimizer & 16. Hyperparameters</h2>
+    <p><strong>Adam (Adaptive Moment Estimation):</strong> Combines <span class="hl">Momentum + Adaptive learning rates</span> (uses 1st & 2nd moments of gradients; fast convergence).</p>
+    <table class="hand-table">
+      <tr><th>Parameters (Learned from Data)</th><th>Hyperparameters (Selected by Developer)</th></tr>
+      <tr><td>Weights ($w$) and Biases ($b$)</td><td>Learning rate ($\eta$), Batch size, Epochs</td></tr>
+      <tr><td>Updated automatically by optimization</td><td>Hidden layers, Neurons, Dropout rate (tuned via experiments)</td></tr>
+    </table>
+
+    <div class="page-footer">Page 05 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 6 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 5:</strong> Types of Machine Learning & Evaluation</div>
+      <div class="page-meta-box">Page: 06</div>
+    </div>
+
+    <div id="part-5" class="part-banner">PART 5 — TYPES OF MACHINE LEARNING</div>
+
+    <h2>17. Three Main Learning Approaches (+ Self-Supervised)</h2>
+    <p><strong>1. Supervised Learning</strong> (labeled data) | <strong>2. Unsupervised Learning</strong> (unlabeled data) | <strong>3. Reinforcement Learning</strong> (rewards/penalties) | <strong>4. Self-Supervised Learning</strong> (auto-generated targets from data itself).</p>
+
+    <h2>18. Supervised Learning</h2>
+    <p>Trains a model using <span class="hl">labeled data</span> (Input features + Correct label, e.g., Email → Spam / Not spam).</p>
+    <table class="hand-table">
+      <tr><th>18.1 Regression</th><th>18.2 Classification</th></tr>
+      <tr><td>Predicts a <strong>continuous numerical value</strong></td><td>Predicts <strong>discrete categories / classes</strong></td></tr>
+      <tr><td>Examples: House price, temperature, fuel, stock</td><td>Examples: Spam/not spam, cat/dog, fraud/genuine</td></tr>
+      <tr><td>Algorithm: Linear Regression</td><td>Algorithm: Logistic Regression</td></tr>
+    </table>
+
+    <h2>19. Logistic Regression & 20. Softmax Function</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p><strong>Logistic Regression</strong> is used for <span class="circle">Classification</span>! Computes $z = w^Tx + b$ and applies <strong>Sigmoid</strong>:</p>
+        <div class="formula-box">$\boxed{\sigma(z) = \frac{1}{1+e^{-z}}}$ &nbsp; ($0 &lt; \sigma(z) &lt; 1$)</div>
+        <p>Output = probability (e.g., $P(\text{Spam}) = 0.97$). If threshold $= 0.5$: $\ge 0.5 \to \text{Spam}$, $&lt; 0.5 \to \text{Not spam}$.</p>
+        <p><strong>20. Softmax (Multi-class):</strong> Converts raw scores (logits) into probabilities summing to $1$ (e.g., Cat $70\%$, Dog $20\%$, Rabbit $10\%$):</p>
+        <div class="formula-box">$\boxed{P_i = \frac{e^{z_i}}{\sum_j e^{z_j}}}$</div>
+      </div>
+      <div class="split-diagram">
+        <!-- Sigmoid S-Curve -->
+        <svg viewBox="0 0 210 155" width="100%">
+          <text x="105" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Sigmoid S-Curve</text>
+          <line x1="20" y1="125" x2="195" y2="125" stroke="#1338be" stroke-width="1.5"/>
+          <line x1="105" y1="25" x2="105" y2="135" stroke="#1338be" stroke-width="1.5"/>
+          <line x1="20" y1="35" x2="195" y2="35" stroke="#c9182b" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="112" y="32" fill="#c9182b" font-size="11">1.0</text>
+          <text x="112" y="76" fill="#157347" font-size="11">0.5</text>
+          <path d="M 25 122 C 80 122, 90 80, 105 80 C 120 80, 130 38, 185 38" fill="none" stroke="#c9182b" stroke-width="2.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <h2>21. Cross-Entropy Loss</h2>
+    <p>Used for classification: $L = -\log(p_{\text{correct}})$. Heavily penalizes confident wrong predictions ($p=0.99 \to$ low loss; $p=0.01 \to$ huge loss).</p>
+
+    <div class="margin-tag" style="top:810px;">VERY<br>IMP!</div>
+    <h2>22. Class Imbalance & 23. Confusion Matrix</h2>
+    <p><strong>Why Accuracy Fails:</strong> In $1000$ transactions ($1$ fraud, $999$ genuine), predicting all "genuine" gives $99.9\%$ accuracy but catches $0\%$ fraud!</p>
+    <div class="split-row">
+      <div class="split-text">
+        <table class="hand-table">
+          <tr><th>Actual \ Predicted</th><th>Positive</th><th>Negative</th></tr>
+          <tr><td><strong>Positive</strong></td><td><span class="hl">TP</span> (True Pos)</td><td>FN (False Neg)</td></tr>
+          <tr><td><strong>Negative</strong></td><td>FP (False Pos)</td><td><span class="hl">TN</span> (True Neg)</td></tr>
+        </table>
+        <p style="font-size:15px;">• <strong>Spam filter:</strong> Prioritize <span class="u-red">Precision</span> (avoid blocking real emails).<br>
+        • <strong>Fraud / Medical screening:</strong> Prioritize <span class="u-red">Recall</span> (catch every case).</p>
+      </div>
+      <div class="split-diagram" style="text-align:left; font-size:14.5px; line-height:26px;">
+        <div><strong>Accuracy</strong> $= \frac{TP+TN}{TP+TN+FP+FN}$</div>
+        <div><span class="hl"><strong>Precision</strong> $= \frac{TP}{TP+FP}$</span></div>
+        <div><span class="hl"><strong>Recall</strong> $= \frac{TP}{TP+FN}$</span></div>
+        <div><span class="hl"><strong>F1 Score</strong> $= 2\frac{P \times R}{P + R}$</span></div>
+      </div>
+    </div>
+
+    <div class="page-footer">Page 06 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 7 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 6 & 7:</strong> Classical ML & Model Generalization</div>
+      <div class="page-meta-box">Page: 07</div>
+    </div>
+
+    <div id="part-6" class="part-banner">PART 6 — CLASSICAL MACHINE LEARNING ALGORITHMS</div>
+
+    <h2>24. K-Nearest Neighbors (KNN)</h2>
+    <p>Supervised algorithm predicting from the <span class="hl">K closest training samples</span> (e.g., $K=5$: 3 cats, 2 dogs → Cat). Regression averages target values.</p>
+    <ul>
+      <li><strong>Euclidean Distance:</strong> $d = \sqrt{\sum_{i=1}^{n}(x_i - y_i)^2}$</li>
+      <li><strong>Pros:</strong> Simple, no complex training, nonlinear boundaries. <strong>Cons:</strong> Slow on large data, stores all data, sensitive to <span class="u-red">feature scaling</span> & choice of K.</li>
+    </ul>
+
+    <h2>25. Decision Tree</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p>Makes predictions via flowchart-like decision rules.</p>
+        <ul>
+          <li><strong>Components:</strong> Root node → Internal node → Branch → Leaf node (final prediction).</li>
+          <li><strong>Split Criteria:</strong> <span class="hl">Gini impurity, Entropy, Information Gain</span>.</li>
+          <li><strong>Pros:</strong> Interpretable, little scaling needed. <strong>Cons:</strong> <span class="u-red">Prone to overfitting</span>, unstable to small data changes.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <svg viewBox="0 0 210 145" width="100%">
+          <rect x="40" y="8" width="130" height="26" rx="5" fill="#fff9b1" stroke="#1338be" stroke-width="1.5"/>
+          <text x="105" y="25" text-anchor="middle" fill="#1338be" font-size="11">Sender in contacts?</text>
+          <line x1="105" y1="34" x2="105" y2="56" stroke="#c9182b" stroke-width="1.5"/>
+          <text x="118" y="48" fill="#c9182b" font-size="11">No</text>
+          <rect x="35" y="56" width="140" height="26" rx="5" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="105" y="73" text-anchor="middle" fill="#1338be" font-size="11">Contains "free crypto"?</text>
+          <line x1="105" y1="82" x2="105" y2="104" stroke="#c9182b" stroke-width="1.5"/>
+          <text x="118" y="96" fill="#c9182b" font-size="11">Yes</text>
+          <rect x="65" y="104" width="80" height="26" rx="12" fill="#ffccd5" stroke="#c9182b" stroke-width="1.8"/>
+          <text x="105" y="121" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="12">SPAM</text>
+        </svg>
+      </div>
+    </div>
+
+    <h2>26. Ensemble Learning (Random Forest vs Gradient Boosting)</h2>
+    <p>Combines multiple models for stronger predictions.</p>
+    <table class="hand-table">
+      <tr><th>Random Forest (Bagging)</th><th>Gradient Boosting (XGBoost, LightGBM, CatBoost)</th></tr>
+      <tr><td>Trees built <strong>independently</strong> (bootstrap + random features)</td><td>Trees built <strong>sequentially</strong> (each fixes previous residuals)</td></tr>
+      <tr><td>Uses majority voting or averaging</td><td>Adds corrective models sequentially</td></tr>
+      <tr><td>Mainly reduces <strong>variance</strong>; easier to tune</td><td>Reduces <strong>bias & variance</strong>; needs careful tuning</td></tr>
+    </table>
+
+    <div id="part-7" class="part-banner">PART 7 — MODEL GENERALIZATION</div>
+
+    <div class="margin-tag" style="top:790px;">HOT<br>TOPIC!</div>
+    <h2>27–31. Overfitting, Underfitting, Data Splits & Bias-Variance</h2>
+    <ul>
+      <li><strong>27. Overfitting (<span class="u-red">High Variance</span>):</strong> Memorizes noise/training data; great on train, poor on test. Causes: too complex, little data, too many epochs, weak regularization.</li>
+      <li><strong>28. Underfitting (<span class="u-red">High Bias</span>):</strong> Too simple to learn patterns; poor on both train & test.</li>
+      <li><strong>29. Generalization:</strong> Performing well on unseen data (Main goal of ML!).</li>
+      <li><strong>30. Dataset Split (e.g., 70% Train / 15% Val / 15% Test):</strong> Train = learn weights; Validation = tune hyperparameters; Test = final unbiased check (never tune on test set → data leakage!).</li>
+      <li><strong>31. Bias-Variance Tradeoff:</strong> Balance model simplicity (bias) vs flexibility (variance) for optimal generalization.</li>
+    </ul>
+
+    <div class="page-footer">Page 07 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 8 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 8 & 9:</strong> Unsupervised, Self-Supervised & Neural Networks</div>
+      <div class="page-meta-box">Page: 08</div>
+    </div>
+
+    <div id="part-8" class="part-banner">PART 8 — UNSUPERVISED & SELF-SUPERVISED LEARNING</div>
+
+    <h2>32–35. Unsupervised Learning (No Target Labels)</h2>
+    <ul>
+      <li><strong>33. K-Means Clustering:</strong> (1) Choose $K$, (2) Init $K$ centroids, (3) Assign points to nearest centroid, (4) Recompute centroid means, (5) Move centroids, (6) Repeat until stable. Uses: customer segmentation, image compression.</li>
+      <li><strong>34. Anomaly Detection:</strong> Flags rare/unusual observations (e.g., foreign bank transaction, fraud, sensor faults).</li>
+      <li><strong>35. Dimensionality Reduction & <span class="hl">PCA</span>:</strong> Principal Component Analysis finds orthogonal directions of <span class="u-red">maximum variance</span> (eigenvectors/eigenvalues of covariance matrix) to project 1000D → 50D while retaining info.</li>
+    </ul>
+
+    <h2>36. Self-Supervised Learning</h2>
+    <p>Automatically generates training targets from unlabeled data itself! Example: <em>"The cat is sitting on the ___."</em> → Predict missing word. Core to <span class="hl">LLM pre-training</span>.</p>
+
+    <div id="part-9" class="part-banner">PART 9 — NEURAL NETWORKS AND DEEP LEARNING</div>
+
+    <h2>37–40. ANN, Artificial Neuron & Perceptron</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <p><strong>37. Why Neural Nets?</strong> Avoid manual feature engineering; learn hierarchical features directly from data.</p>
+        <p><strong>38. Neuron Formula:</strong> <span class="formula-box" style="padding:3px 10px;">$\boxed{y = f(w_1x_1 + \cdots + w_nx_n + b)}$</span></p>
+        <p><strong>39. Perceptron:</strong> Basic neuron with step activation. Solves linearly separable tasks, <span class="u-red">CANNOT solve XOR</span> without hidden nonlinear layers!</p>
+        <p><strong>40. Layers:</strong> Input → Multiple Hidden Layers (Deep NN) → Output.</p>
+      </div>
+      <div class="split-diagram">
+        <!-- Single Neuron Diagram -->
+        <svg viewBox="0 0 220 145" width="100%">
+          <text x="110" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="15" font-weight="bold">Artificial Neuron</text>
+          <text x="18" y="42" fill="#1338be" font-size="12">x₁</text><line x1="35" y1="38" x2="82" y2="68" stroke="#1338be" stroke-width="1.5"/>
+          <text x="55" y="46" fill="#c9182b" font-size="11">w₁</text>
+          <text x="18" y="76" fill="#1338be" font-size="12">x₂</text><line x1="35" y1="72" x2="82" y2="72" stroke="#1338be" stroke-width="1.5"/>
+          <text x="55" y="68" fill="#c9182b" font-size="11">w₂</text>
+          <text x="18" y="110" fill="#1338be" font-size="12">xₙ</text><line x1="35" y1="106" x2="82" y2="78" stroke="#1338be" stroke-width="1.5"/>
+          <text x="98" y="34" fill="#157347" font-size="11">+ Bias (b)</text><line x1="105" y1="38" x2="105" y2="52" stroke="#157347" stroke-width="1.5"/>
+          <circle cx="105" cy="73" r="21" fill="#fff9b1" stroke="#c9182b" stroke-width="2"/>
+          <text x="105" y="77" text-anchor="middle" fill="#1338be" font-size="12" font-weight="bold">Σ + f(·)</text>
+          <line x1="126" y1="73" x2="175" y2="73" stroke="#c9182b" stroke-width="2"/>
+          <text x="185" y="77" fill="#c9182b" font-weight="bold" font-size="14">y</text>
+        </svg>
+      </div>
+    </div>
+
+    <h2>41–43. Activation Functions, ReLU & Universal Approximation</h2>
+    <ul>
+      <li><strong>41. Why Nonlinearity?</strong> Without activation functions, stacking linear layers collapses into a single linear transformation!</li>
+      <li><strong>42. ReLU:</strong> <span class="hl">$\boxed{ReLU(x) = \max(0, x)}$</span> (Fast, avoids sigmoid saturation; limitation: <em>Dying ReLU</em> when inputs stay negative).</li>
+      <li><strong>43. Universal Approximation Theorem:</strong> A sufficiently wide NN with nonlinear activation can approximate any continuous function on compact domains (doesn't guarantee easy training or generalization).</li>
+    </ul>
+
+    <div class="page-footer">Page 08 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 9 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 9, 10 & 11:</strong> Backprop, Regularization, GPUs & CNNs</div>
+      <div class="page-meta-box">Page: 09</div>
+    </div>
+
+    <div class="margin-tag" style="top:105px;">EXAM<br>DIST!</div>
+    <h2>44–45. Forward Propagation vs Backpropagation</h2>
+    <ul>
+      <li><strong>44. Forward Prop:</strong> $Input \to Hidden\ Layers \to Output$ (computes prediction & loss).</li>
+      <li><strong>45. Backpropagation:</strong> Uses the <span class="hl">Chain Rule of Calculus</span> backwards from output to compute gradients $\nabla L$.</li>
+      <li><strong>Key Distinction:</strong> <span class="u-red">Backpropagation calculates gradients</span>; <span class="u-red">Gradient Descent updates parameters</span>! (Automated via Autodiff in PyTorch/TensorFlow).</li>
+    </ul>
+
+    <h2>46. Vanishing/Exploding Gradients & 47. Residual Connections</h2>
+    <ul>
+      <li><strong>Vanishing:</strong> Gradients shrink near zero → early layers stop learning. <strong>Exploding:</strong> Gradients blow up → NaN / unstable loss.</li>
+      <li><strong>Solutions:</strong> Proper weight init, Normalization layers, Gradient clipping, & <span class="hl">Residual Connections (ResNet)</span>: $\boxed{y = F(x) + x}$ (shortcut skips layers so gradients flow cleanly).</li>
+    </ul>
+
+    <h2>48. Regularization & 49. Matrix Layer Math</h2>
+    <ul>
+      <li><strong>L1 Regularization:</strong> $L + \lambda\sum|w_i|$ (creates <span class="u-red">sparse weights</span>, exact zeros). <strong>L2 Regularization:</strong> $L + \lambda\sum w_i^2$ (shrinks large weights).</li>
+      <li><strong>Dropout:</strong> Randomly disables neurons during training (disabled at inference) to prevent co-dependence.</li>
+      <li><strong>Early Stopping:</strong> Stop when validation loss starts rising while training loss falls.</li>
+      <li><strong>Matrix Layer Operation:</strong> $\boxed{Y = f(XW + b)}$ (enables massive parallel computation).</li>
+    </ul>
+
+    <div id="part-10" class="part-banner">PART 10 — GPU AND DEEP LEARNING REVOLUTION</div>
+    <p><strong>50. CPU vs GPU:</strong> CPUs have few powerful cores (sequential tasks); <span class="hl">GPUs have thousands of parallel cores</span> ideal for matrix multiplications.<br>
+    <strong>51. AlexNet (2012):</strong> Won ImageNet using deep CNNs trained on 2 NVIDIA GPUs → sparked modern DL boom (Big Data + GPUs + Better Algos).</p>
+
+    <div id="part-11" class="part-banner">PART 11 — CONVOLUTIONAL NEURAL NETWORKS (CNNs)</div>
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>52. Why CNNs?</strong> A $1000\times1000\times3$ image connected to $1000$ dense neurons $= \mathbf{3\text{ billion}}$ weights! CNNs use local filters + <span class="hl">weight sharing</span>.</li>
+          <li><strong>53–54. Convolution & Filters (Kernels):</strong> Small weight grid (e.g., $3\times3$) slides across image, multiplying & summing pixels to detect edges/textures.</li>
+          <li><strong>55. Pooling (Max Pooling):</strong> Shrinks feature map size (e.g., $2\times2 \to \max$ value), reducing computation & adding shift tolerance.</li>
+          <li><strong>56. Hierarchy:</strong> Early layers (edges) → Mid (textures/shapes) → Deep (eyes/ears) → Final (whole object).</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- Max Pooling Sketch -->
+        <svg viewBox="0 0 210 135" width="100%">
+          <text x="105" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">2×2 Max Pooling</text>
+          <rect x="25" y="32" width="35" height="35" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="42" y="54" text-anchor="middle" fill="#1338be" font-size="14">1</text>
+          <rect x="60" y="32" width="35" height="35" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="77" y="54" text-anchor="middle" fill="#1338be" font-size="14">3</text>
+          <rect x="25" y="67" width="35" height="35" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="42" y="89" text-anchor="middle" fill="#1338be" font-size="14">2</text>
+          <rect x="60" y="67" width="35" height="35" fill="#fff9b1" stroke="#c9182b" stroke-width="2"/>
+          <text x="77" y="89" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="15">4</text>
+          <path d="M 105 68 L 138 68" stroke="#c9182b" stroke-width="2"/>
+          <polygon points="136,64 143,68 136,72" fill="#c9182b"/>
+          <rect x="148" y="48" width="40" height="40" fill="#fff9b1" stroke="#c9182b" stroke-width="2"/>
+          <text x="168" y="73" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="16">4</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="page-footer">Page 09 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 10 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 12, 13 & 14:</strong> Embeddings, Attention & Transformers</div>
+      <div class="page-meta-box">Page: 10</div>
+    </div>
+
+    <div id="part-12" class="part-banner">PART 12 — TEXT REPRESENTATION AND EMBEDDINGS</div>
+    <ul>
+      <li><strong>57–58. Tokenization:</strong> Splits text into subword/word units (tokens) mapped to vocabulary IDs: <em>"unbelievable"</em> $\to$ <code>un + believe + able</code>. (Note: Token IDs are just indices, not semantic similarity!).</li>
+      <li><strong>59. Embeddings:</strong> Dense numerical vectors capturing <span class="hl">semantic meaning</span> (e.g., $Cat=[0.2, 0.7, 0.1, 0.9]$, $Dog=[0.3, 0.6, 0.2, 0.8]$). Classic geometry: $\mathbf{King - Man + Woman \approx Queen}$. Used in semantic search, recommendations & RAG.</li>
+    </ul>
+
+    <div id="part-13" class="part-banner">PART 13 — SEQUENCE MODELS AND ATTENTION</div>
+    <ul>
+      <li><strong>60–61. Word Order & RNNs:</strong> <em>"Dog bites man"</em> $\ne$ <em>"Man bites dog"</em>. RNNs process tokens sequentially using a hidden state, but suffer from <span class="u-red">vanishing gradients & no parallelization</span>.</li>
+      <li><strong>62. Attention Mechanism:</strong> Each token directly attends to relevant tokens across the sequence (e.g., linking <em>"it"</em> $\to$ <em>"animal"</em>).</li>
+    </ul>
+
+    <div class="margin-tag" style="top:545px;">CORE<br>LLM<br>MATH!</div>
+    <h2>63–65. Query-Key-Value (QKV), Multi-Head & Positional Encoding</h2>
+    <div class="split-row">
+      <div class="split-text">
+        <ul>
+          <li><strong>Query ($Q$):</strong> What this token is looking for.</li>
+          <li><strong>Key ($K$):</strong> What another token offers for matching.</li>
+          <li><strong>Value ($V$):</strong> Info passed along if relevant.</li>
+          <li><strong>Scaled Dot-Product Attention:</strong><br>
+          <span class="formula-box">$\boxed{Attention(Q,K,V) = softmax\left(\frac{QK^T}{\sqrt{d_k}}\right)V}$</span></li>
+          <li><strong>64. Multi-Head Attention:</strong> Multiple attention heads run in parallel (syntax, nearby words, long-range context).</li>
+          <li><strong>65. Positional Encoding:</strong> Injects token order info (sinusoidal or learned embeddings) since attention is order-agnostic.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- Transformer Block Sketch -->
+        <svg viewBox="0 0 210 210" width="100%">
+          <text x="105" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">Transformer Block</text>
+          <rect x="45" y="175" width="120" height="24" rx="5" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="105" y="191" text-anchor="middle" fill="#1338be" font-size="11">Tokens + Pos. Enc.</text>
+          <line x1="105" y1="175" x2="105" y2="158" stroke="#1338be" stroke-width="1.5"/>
+          <rect x="35" y="130" width="140" height="28" rx="6" fill="#fff9b1" stroke="#c9182b" stroke-width="1.8"/>
+          <text x="105" y="148" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="11">Multi-Head Attention</text>
+          <line x1="105" y1="130" x2="105" y2="112" stroke="#1338be" stroke-width="1.5"/>
+          <rect x="45" y="88" width="120" height="24" rx="5" fill="#f8f9fa" stroke="#1338be" stroke-width="1.5"/>
+          <text x="105" y="104" text-anchor="middle" fill="#1338be" font-size="11">Add (Residual) & Norm</text>
+          <line x1="105" y1="88" x2="105" y2="70" stroke="#1338be" stroke-width="1.5"/>
+          <rect x="45" y="44" width="120" height="26" rx="6" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="105" y="61" text-anchor="middle" fill="#1338be" font-size="11">Feed-Forward Network</text>
+          <!-- Residual skip arrow -->
+          <path d="M 105 166 L 20 166 L 20 100 L 45 100" fill="none" stroke="#157347" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <text x="105" y="32" text-anchor="middle" fill="#c9182b" font-size="11" font-weight="bold">↑ Add & Norm → Out</text>
+        </svg>
+      </div>
+    </div>
+
+    <div id="part-14" class="part-banner">PART 14 — TRANSFORMERS AND LARGE LANGUAGE MODELS</div>
+    <p><strong>66. Transformer ("Attention Is All You Need", 2017):</strong> Parallel processing across tokens! Attention complexity scales as <span class="hl">$O(n^2)$</span> with sequence length $n$ ($2\times$ length $= 4\times$ compute).<br>
+    <strong>67. Encoder vs Decoder:</strong> <em>Encoder</em> (bidirectional, understanding, e.g., <strong>BERT</strong>) vs <em>Decoder</em> (causal/autoregressive, text generation, e.g., <strong>GPT</strong>).</p>
+
+    <div class="page-footer">Page 10 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 11 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 14, 15 & 16:</strong> LLMs, Reinforcement Learning & GenAI</div>
+      <div class="page-meta-box">Page: 11</div>
+    </div>
+
+    <h2>68–76. Large Language Models (LLMs) Key Concepts</h2>
+    <ul>
+      <li><strong>68–70. LLM & Pre-training:</strong> Trained on massive text via <span class="hl">Next-Token Prediction</span> (<em>"The cat sat on the ___"</em> $\to$ Mat $40\%$, Sofa $20\%$, Floor $15\%$).</li>
+      <li><strong>71. Scaling Laws:</strong> Loss improves predictably as Model Parameters, Dataset Size & Compute increase together.</li>
+      <li><strong>72. Temperature:</strong> Adjusts sampling distribution without changing model weights — <em>Low</em> = predictable/deterministic; <em>High</em> = creative/diverse.</li>
+      <li><strong>73. Context Window:</strong> Short-term working memory (tokens processed in one prompt/session).</li>
+      <li><strong>74–75. Prompt Engineering & Hallucination:</strong> Clear instructions + context + format reduce <span class="u-red">hallucinations</span> (plausible-sounding false outputs due to statistical next-token generation).</li>
+      <li><strong>76. Base Model vs Instruction-Tuned:</strong> Base predicts raw text continuations; Instruction-tuned follows user commands safely/helpfully.</li>
+    </ul>
+
+    <div id="part-15" class="part-banner">PART 15 — REINFORCEMENT LEARNING (RL)</div>
+    <div class="split-row">
+      <div class="split-text">
+        <p><strong>77–78. RL Components:</strong> <strong>Agent</strong> observes <strong>State ($S$)</strong> $\to$ takes <strong>Action ($A$)</strong> in <strong>Environment</strong> $\to$ receives <strong>Reward ($R$)</strong> $\to$ improves <strong>Policy ($\pi$)</strong>.</p>
+        <ul>
+          <li><strong>79. Exploration vs Exploitation:</strong> Trying new actions (new restaurant) vs picking known high-reward actions (favorite pizza).</li>
+          <li><strong>80–81. Deep RL & Reward Hacking:</strong> Deep NNs approximate policies/values. <em>Reward Hacking:</em> Agent exploits loopholes to maximize score without achieving the true goal!</li>
+          <li><strong>82–83. RLHF & Reasoning Models:</strong> <span class="hl">RLHF</span> aligns LLMs using human preference rankings + reward model. <em>Reasoning models</em> spend extra test-time compute on multi-step logic/math/code.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- RL Loop Diagram -->
+        <svg viewBox="0 0 210 155" width="100%">
+          <text x="105" y="16" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">RL Feedback Loop</text>
+          <rect x="65" y="28" width="80" height="30" rx="8" fill="#fff9b1" stroke="#c9182b" stroke-width="1.8"/>
+          <text x="105" y="47" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="13">AGENT</text>
+          <rect x="55" y="105" width="100" height="30" rx="8" fill="#e0fbfc" stroke="#1338be" stroke-width="1.8"/>
+          <text x="105" y="124" text-anchor="middle" fill="#1338be" font-weight="bold" font-size="12">ENVIRONMENT</text>
+          <path d="M 145 43 L 175 43 L 175 120 L 155 120" fill="none" stroke="#1338be" stroke-width="1.8"/>
+          <text x="182" y="84" fill="#1338be" font-size="11">Action</text>
+          <path d="M 55 120 L 30 120 L 30 43 L 65 43" fill="none" stroke="#157347" stroke-width="1.8"/>
+          <text x="6" y="78" fill="#157347" font-size="11">State +</text>
+          <text x="6" y="92" fill="#157347" font-size="11">Reward</text>
+        </svg>
+      </div>
+    </div>
+
+    <div id="part-16" class="part-banner">PART 16 — GENERATIVE AI</div>
+    <p><strong>84. GenAI:</strong> Creates new text, images, audio, video & code from learned distributions.<br>
+    <strong>85. GANs:</strong> Two competing networks — <span class="u-red">Generator</span> (creates fakes) vs <span class="u-red">Discriminator</span> (detects real vs fake).<br>
+    <strong>86. Diffusion Models:</strong> <em>Forward diffusion</em> gradually adds noise to image $\to$ <em>Reverse diffusion</em> iteratively denoises random noise guided by text conditioning.<br>
+    <strong>87. GAN vs Diffusion:</strong> GANs are fast single-step generation but unstable to train; Diffusion uses multi-step iterative denoising with much more stable training.</p>
+
+    <div class="page-footer">Page 11 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 12 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 17, 18 & 19:</strong> Multimodal, Deployment, RAG & AI Agents</div>
+      <div class="page-meta-box">Page: 12</div>
+    </div>
+
+    <div id="part-17" class="part-banner">PART 17 — AUDIO AND MULTIMODAL AI</div>
+    <p><strong>88. Speech Generation:</strong> Text $\to$ audio tokens/representations $\to$ decoded into audio waveform (TTS, voice assistants).<br>
+    <strong>89. Multimodal Models:</strong> Process/generate multiple modalities (Text + Image + Audio + Video, e.g., photo of fridge $\to$ meal recipes).</p>
+
+    <div id="part-18" class="part-banner">PART 18 — DEPLOYMENT AND MODEL OPTIMIZATION</div>
+    <div class="margin-tag" style="top:295px;">MEMORY<br>CALC!</div>
+    <ul>
+      <li><strong>90. Why Inference is Expensive:</strong> A $70\text{B}$ parameter model at $16\text{-bit}$ ($2\text{ bytes}$) requires $70 \times 10^9 \times 2 = \mathbf{140\text{ GB}}$ just for weights (+ activations & KV cache!).</li>
+      <li><strong>91. Quantization:</strong> Reduces numerical precision ($16\text{-bit} \to 8\text{-bit} \text{ or } 4\text{-bit}$) $\to$ cuts memory & speeds up inference (slight accuracy trade-off).</li>
+      <li><strong>92. Knowledge Distillation:</strong> Small <em>Student model</em> learns to imitate soft targets of a large <em>Teacher model</em>.</li>
+      <li><strong>93. LoRA (Low-Rank Adaptation):</strong> Freezes original weights $W$ and trains tiny low-rank matrices $A, B$: <span class="hl">$\boxed{W' = W + BA}$</span>.</li>
+    </ul>
+
+    <div class="split-row">
+      <div class="split-text">
+        <h2>94. RAG (Retrieval-Augmented Generation)</h2>
+        <p><strong>Analogy:</strong> Letting a student use an <span class="circle">Open Book</span> in an exam!</p>
+        <ul>
+          <li><strong>Prep:</strong> Docs $\to$ Chunks $\to$ Embeddings $\to$ Vector DB.</li>
+          <li><strong>Query:</strong> User question $\to$ Embedding $\to$ Retrieve top chunks $\to$ Inject into LLM prompt $\to$ Grounded answer!</li>
+          <li><strong>95. Comparison:</strong> <em>Fine-tuning</em> updates weights; <em>LoRA</em> trains low-rank adapters; <em>RAG</em> injects external context at inference without changing weights.</li>
+        </ul>
+      </div>
+      <div class="split-diagram">
+        <!-- RAG Flowchart -->
+        <svg viewBox="0 0 215 165" width="100%">
+          <text x="107" y="15" text-anchor="middle" fill="#c9182b" font-family="Caveat" font-size="16" font-weight="bold">RAG Pipeline</text>
+          <rect x="15" y="25" width="75" height="26" rx="5" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="52" y="42" text-anchor="middle" fill="#1338be" font-size="11">User Query</text>
+          <rect x="120" y="25" width="80" height="26" rx="5" fill="#fff9b1" stroke="#c9182b" stroke-width="1.5"/>
+          <text x="160" y="42" text-anchor="middle" fill="#c9182b" font-size="11">Vector DB</text>
+          <path d="M 90 38 L 120 38" stroke="#1338be" stroke-width="1.5"/>
+          <path d="M 160 51 L 130 78" stroke="#c9182b" stroke-width="1.5"/>
+          <path d="M 52 51 L 85 78" stroke="#1338be" stroke-width="1.5"/>
+          <rect x="45" y="78" width="125" height="28" rx="6" fill="#e0fbfc" stroke="#1338be" stroke-width="1.5"/>
+          <text x="107" y="96" text-anchor="middle" fill="#1338be" font-size="11">Prompt + Retrieved Context</text>
+          <line x1="107" y1="106" x2="107" y2="124" stroke="#c9182b" stroke-width="1.8"/>
+          <rect x="62" y="124" width="90" height="26" rx="8" fill="#ffccd5" stroke="#c9182b" stroke-width="1.8"/>
+          <text x="107" y="141" text-anchor="middle" fill="#c9182b" font-weight="bold" font-size="12">LLM Answer</text>
+        </svg>
+      </div>
+    </div>
+
+    <div id="part-19" class="part-banner">PART 19 — AI AGENTS</div>
+    <p><strong>96. AI Agent:</strong> Goal-oriented loop: Receive goal $\to$ Plan $\to$ Select Tool (Web search, Code exec, APIs, DBs) $\to$ Execute $\to$ Observe $\to$ Repeat.<br>
+    <strong>LLM vs AI Agent:</strong> LLM explains how to book a flight; <span class="hl">AI Agent</span> searches flights, compares prices & executes booking steps with authorization.</p>
+
+    <div class="page-footer">Page 12 • Topper's ML Notes</div>
+  </div>
+
+  <!-- ==================== PAGE 13 ==================== -->
+  <div class="page">
+    <div class="holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+    <div class="page-header">
+      <div><strong>PART 20 & 21:</strong> Master Summary, Formula Sheet & Mental Map</div>
+      <div class="page-meta-box">Page: 13 (Final)</div>
+    </div>
+
+    <div id="part-20" class="part-banner">PART 20 — WORKFLOW & CONCEPT GLANCE (97–98)</div>
+    <p><strong>98. End-to-End ML Workflow:</strong> 1. Define problem $\to$ 2. Collect data $\to$ 3. Clean/preprocess $\to$ 4. Feature selection $\to$ 5. Train/Val/Test split $\to$ 6. Choose model $\to$ 7. Train $\to$ 8. Evaluate $\to$ 9. Tune hyperparameters $\to$ 10. Final test $\to$ 11. Deploy $\to$ 12. Monitor & update.</p>
+
+    <div id="part-21" class="part-banner">PART 21 — EXAM Q&A, FORMULA SHEET & MENTAL MAP</div>
+
+    <div class="margin-tag" style="top:255px;">LAST<br>MINUTE<br>SHEET!</div>
+    <h2>100. Essential Formula Sheet (Must Memorize!)</h2>
+    <table class="hand-table">
+      <tr><th>Topic</th><th>Formula</th><th>Topic</th><th>Formula</th></tr>
+      <tr><td>Linear Regression</td><td>$y = wx + b$</td><td>Precision</td><td>$\frac{TP}{TP+FP}$</td></tr>
+      <tr><td>Multiple Regression</td><td>$\hat{y} = w^Tx + b$</td><td>Recall</td><td>$\frac{TP}{TP+FN}$</td></tr>
+      <tr><td>Mean Squared Error</td><td>$\frac{1}{N}\sum(y-\hat{y})^2$</td><td>Accuracy</td><td>$\frac{TP+TN}{TP+TN+FP+FN}$</td></tr>
+      <tr><td>Gradient Descent</td><td>$\theta_{new} = \theta_{old} - \eta\nabla L$</td><td>F1 Score</td><td>$2\frac{PR}{P+R}$</td></tr>
+      <tr><td>Sigmoid</td><td>$\frac{1}{1+e^{-z}}$</td><td>Euclidean Distance</td><td>$\sqrt{\sum_i(x_i-y_i)^2}$</td></tr>
+      <tr><td>Softmax</td><td>$\frac{e^{z_i}}{\sum_j e^{z_j}}$</td><td>ReLU</td><td>$\max(0, x)$</td></tr>
+      <tr><td>Attention (QKV)</td><td>$softmax\left(\frac{QK^T}{\sqrt{d_k}}\right)V$</td><td>Residual Block</td><td>$y = F(x) + x$</td></tr>
+      <tr><td colspan="2"><strong>Quantized Weight Memory:</strong></td><td colspan="2">$\text{Parameters} \times \text{bits per parameter} \div 8$</td></tr>
+    </table>
+
+    <h2>99. Top 25 Exam & Interview Rapid-Fire Checklist</h2>
+    <p style="font-size:14.5px; line-height:25px;">
+      <strong>Q1.</strong> $AI \supset ML \supset DL$. | <strong>Q2.</strong> Feature = input; Label = target output. | <strong>Q3.</strong> Training = update $\theta$; Inference = predict. | <strong>Q4.</strong> Loss = error measure. | <strong>Q5.</strong> GD = step downhill ($-\eta\nabla L$) to reduce loss. | <strong>Q6.</strong> Params = learned ($w,b$); Hyperparams = set manually ($\eta$, epochs). | <strong>Q7.</strong> Regression = number; Classification = category. | <strong>Q8.</strong> Class imbalance breaks accuracy $\to$ use Precision/Recall/F1. | <strong>Q9.</strong> Overfitting = memorizes noise. | <strong>Q10.</strong> Underfitting = too simple. | <strong>Q11.</strong> Backprop = chain rule gradients. | <strong>Q12.</strong> Activation = adds nonlinearity. | <strong>Q13.</strong> GPUs = massive parallel matrix math. | <strong>Q14.</strong> CNN = spatial filters + weight sharing. | <strong>Q15.</strong> Attention = weights token relevance. | <strong>Q16.</strong> Q = query, K = match key, V = info payload. | <strong>Q17.</strong> Transformer = attention + FFN + residuals. | <strong>Q18.</strong> LLM = large transformer trained on text. | <strong>Q19.</strong> Hallucination = plausible false output. | <strong>Q20.</strong> RLHF = align via human preference reward model. | <strong>Q21.</strong> GAN = Generator vs Discriminator; Diffusion = iterative denoising. | <strong>Q22.</strong> Quantization = lower bit precision. | <strong>Q23.</strong> LoRA = frozen $W + BA$. | <strong>Q24.</strong> RAG = retrieve external docs into prompt. | <strong>Q25.</strong> AI Agent = model + tools in goal loop.
+    </p>
+
+    <h2>101. Final Mental Map — How Everything Connects</h2>
+    <div style="background:rgba(255,255,255,0.7); border:2px solid var(--red-marker); border-radius:12px; padding:10px 14px; text-align:center; margin-top:6px;">
+      <div style="font-weight:700; color:var(--red-marker); font-size:18px;">ARTIFICIAL INTELLIGENCE (Broad Intelligent Systems)</div>
+      <div>↓</div>
+      <div style="font-weight:700; color:var(--blue-pen-dark);">MACHINE LEARNING (Learning from Data)</div>
+      <div style="font-size:14.5px;">[ Supervised (Reg/Class) • Unsupervised (K-Means/PCA/Anomaly) • Self-Supervised • Reinforcement (RL/RLHF) ]</div>
+      <div>↓</div>
+      <div style="font-weight:700; color:var(--red-marker);">DEEP LEARNING (Multilayer Neural Networks)</div>
+      <div style="font-size:14.5px;">[ <strong>CNN</strong> (Images) • <strong>RNN</strong> (Sequences) • <strong>TRANSFORMERS</strong> (Attention + QKV) ]</div>
+      <div>↓</div>
+      <div style="font-weight:700; color:var(--blue-pen-dark);">GENERATIVE AI & REAL-WORLD DEPLOYMENT</div>
+      <div style="font-size:14.5px;"><span class="hl">LLMs • GANs • Diffusion • Audio/Multimodal → Quantization • Distillation • LoRA • RAG • AI Agents</span></div>
+    </div>
+
+    <div class="sticky-note" style="margin-top:10px; text-align:center;">
+      <strong>★ Topper's Study Order:</strong> Master Parts 1–8 (ML Core) $\to$ Parts 9–14 (DL & LLMs) $\to$ Parts 15–19 (GenAI & Deployment). Next step: Build a mini Python project with NumPy, Pandas & Scikit-learn! 🎓✨
+    </div>
+
+    <div class="page-footer">Page 13 • End of Notes — Best of Luck for Exams! ★</div>
+  </div>
+
+</div>
+
+<script>
+  function jumpToSection(id) {
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+</script>
+
+</body>
+</html>

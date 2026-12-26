@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topper's Handwritten Notes: Voltage Regulator & PCB Design</title>
+    <!-- Google Fonts for Realistic Handwriting & Markers -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Permanent+Marker&display=swap" rel="stylesheet">
+    
+    <!-- MathJax for Clean Mathematical Formulas -->
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        :root {
+            --paper-bg: #fdfbf4;
+            --rule-line: #b8d0e8;
+            --margin-line: #e89999;
+            --blue-gel: #0f3d91;
+            --blue-gel-light: #1a53bd;
+            --red-marker: #c9182b;
+            --highlighter: rgba(255, 242, 0, 0.58);
+            --pencil: #55595c;
+            --desk-bg: #2b2d31;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--desk-bg);
+            background-image: radial-gradient(#3a3d42 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Kalam', cursive;
+            color: var(--blue-gel);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px 10px 60px;
+        }
+
+        /* Top Control Bar (Print & Filter) */
+        .toolbar {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: rgba(25, 27, 30, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 14px;
+        }
+
+        .toolbar button {
+            background: #e63946;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.15s, background 0.2s;
+        }
+
+        .toolbar button:hover {
+            background: #d62828;
+            transform: scale(1.03);
+        }
+
+        .toolbar button.secondary {
+            background: #3a86ff;
+        }
+
+        /* Notebook Page Styling */
+        .notebook-page {
+            width: 100%;
+            max-width: 920px;
+            background-color: var(--paper-bg);
+            /* Subtle paper grain & scanned shadow */
+            background-image: 
+                linear-gradient(90deg, transparent 84px, var(--margin-line) 84px, var(--margin-line) 86px, transparent 86px),
+                linear-gradient(90deg, transparent 89px, rgba(232, 153, 153, 0.4) 89px, rgba(232, 153, 153, 0.4) 90px, transparent 90px),
+                repeating-linear-gradient(transparent, transparent 31px, var(--rule-line) 31px, var(--rule-line) 32px);
+            background-position: 0 0, 0 0, 0 75px;
+            box-shadow: 
+                0 15px 35px rgba(0,0,0,0.5),
+                inset 0 0 60px rgba(214, 198, 165, 0.25),
+                -8px 0 0 #e5dec9,
+                -14px 4px 12px rgba(0,0,0,0.4);
+            border-radius: 3px 12px 12px 3px;
+            padding: 35px 40px 50px 105px;
+            margin-bottom: 35px;
+            position: relative;
+            line-height: 32px;
+            font-size: 18.5px;
+            overflow: hidden;
+            transition: filter 0.3s ease;
+        }
+
+        /* Scanned Contrast Mode */
+        body.scan-mode .notebook-page {
+            filter: contrast(1.18) brightness(1.03) saturate(1.15);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+        }
+
+        /* Spiral Binder Holes */
+        .binder-holes {
+            position: absolute;
+            left: 16px;
+            top: 40px;
+            bottom: 40px;
+            width: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .hole {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--desk-bg);
+            box-shadow: inset 2px 3px 5px rgba(0,0,0,0.7), 1px 1px 0 rgba(255,255,255,0.6);
+        }
+
+        /* Top Header Box (Date & Page No) */
+        .page-meta {
+            position: absolute;
+            top: 18px;
+            right: 35px;
+            border: 1.5px solid var(--red-marker);
+            border-radius: 6px;
+            padding: 2px 12px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 15px;
+            color: var(--red-marker);
+            line-height: 1.3;
+            transform: rotate(-0.8deg);
+            background: rgba(255,255,255,0.5);
+        }
+
+        /* Typography & Ink Styles */
+        h1.chapter-title {
+            font-family: 'Permanent Marker', cursive;
+            color: var(--red-marker);
+            font-size: 26px;
+            line-height: 1.25;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 14px;
+            padding-bottom: 4px;
+            border-bottom: 3px double var(--red-marker);
+            transform: rotate(-0.4deg);
+            text-shadow: 0.5px 0.5px 0px rgba(201, 24, 43, 0.2);
+        }
+
+        h2.section-heading {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            color: var(--red-marker);
+            font-size: 25px;
+            line-height: 32px;
+            margin-top: 16px;
+            margin-bottom: 4px;
+            text-decoration: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: rgba(201, 24, 43, 0.5);
+            transform: rotate(-0.3deg);
+        }
+
+        h3.sub-heading {
+            font-family: 'Kalam', cursive;
+            font-weight: 700;
+            color: var(--red-marker);
+            font-size: 19.5px;
+            line-height: 32px;
+            margin-top: 8px;
+        }
+
+        p {
+            margin-bottom: 4px;
+        }
+
+        /* Bullet Lists */
+        ul.notes-list {
+            list-style: none;
+            margin-left: 8px;
+            margin-bottom: 8px;
+        }
+
+        ul.notes-list li {
+            position: relative;
+            padding-left: 24px;
+        }
+
+        ul.notes-list li::before {
+            content: "➔";
+            position: absolute;
+            left: 0;
+            color: var(--red-marker);
+            font-size: 16px;
+            top: 0;
+        }
+
+        ul.sub-list {
+            list-style: none;
+            margin-left: 20px;
+        }
+
+        ul.sub-list li::before {
+            content: "•";
+            color: var(--blue-gel);
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        /* Yellow Highlighter Effect */
+        .hl {
+            background: linear-gradient(104deg, rgba(255,242,0,0) 0.9%, rgba(255,242,0,0.85) 2.4%, rgba(255,242,0,0.55) 5.8%, rgba(255,242,0,0.75) 93%, rgba(255,242,0,0.35) 98%, rgba(255,242,0,0) 100%);
+            padding: 0 5px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        /* Hand-drawn Circle / Box around Very Important Points */
+        .imp-circle {
+            border: 2px solid var(--red-marker);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            padding: 2px 10px;
+            display: inline-block;
+            transform: rotate(-0.7deg);
+            background: rgba(255, 242, 0, 0.15);
+        }
+
+        .imp-box {
+            border: 2px solid var(--red-marker);
+            border-radius: 8px 18px 10px 15px / 14px 8px 16px 9px;
+            padding: 10px 16px;
+            margin: 12px 0;
+            background: rgba(255, 250, 225, 0.65);
+            position: relative;
+            transform: rotate(-0.3deg);
+        }
+
+        .red-underline {
+            border-bottom: 2.5px solid var(--red-marker);
+            padding-bottom: 1px;
+        }
+
+        /* Margin Doodles & Callouts */
+        .margin-note {
+            position: absolute;
+            left: 12px;
+            width: 68px;
+            font-family: 'Caveat', cursive;
+            font-size: 15px;
+            line-height: 1.15;
+            color: var(--red-marker);
+            text-align: center;
+            transform: rotate(-6deg);
+            font-weight: 700;
+        }
+
+        .sticky-tip {
+            background: #fff3b0;
+            border-left: 4px solid #e09f3e;
+            box-shadow: 2px 3px 6px rgba(0,0,0,0.12);
+            padding: 8px 14px;
+            margin: 10px 0;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 17.5px;
+            line-height: 1.4;
+            color: #333;
+            transform: rotate(0.6deg);
+            border-radius: 2px 10px 10px 2px;
+        }
+
+        .sticky-tip strong {
+            color: var(--red-marker);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Layout Grid for Text + Right-Side Hand-Drawn Diagrams */
+        .split-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            align-items: flex-start;
+            margin: 8px 0;
+        }
+
+        .split-text {
+            flex: 1 1 54%;
+            min-width: 280px;
+        }
+
+        .split-diagram {
+            flex: 1 1 40%;
+            min-width: 260px;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1.5px dashed #8faadc;
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            transform: rotate(0.5deg);
+        }
+
+        .diagram-caption {
+            font-family: 'Caveat', cursive;
+            font-size: 17px;
+            color: var(--red-marker);
+            font-weight: 700;
+            margin-top: 4px;
+            line-height: 1.2;
+        }
+
+        /* Hand-Drawn Tables */
+        table.sketch-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 16.5px;
+            line-height: 1.4;
+            background: rgba(255,255,255,0.4);
+        }
+
+        table.sketch-table th {
+            border: 2px solid var(--red-marker);
+            color: var(--red-marker);
+            padding: 5px 8px;
+            text-align: left;
+            background: rgba(201, 24, 43, 0.06);
+            font-weight: 700;
+        }
+
+        table.sketch-table td {
+            border: 1.5px solid var(--blue-gel);
+            padding: 4px 8px;
+        }
+
+        /* Formula Box */
+        .formula-card {
+            display: inline-block;
+            background: var(--highlighter);
+            border: 2px solid var(--blue-gel);
+            border-radius: 12px 4px 14px 5px;
+            padding: 4px 14px;
+            margin: 4px 0;
+            font-weight: 700;
+            transform: rotate(-0.4deg);
+        }
+
+        /* Handwriting Imperfection Subtle Tilts */
+        .tilt-l { transform: rotate(-0.35deg); }
+        .tilt-r { transform: rotate(0.35deg); }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .toolbar { display: none; }
+            .notebook-page {
+                box-shadow: none;
+                margin-bottom: 0;
+                page-break-after: always;
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .notebook-page {
+                padding: 45px 18px 35px 52px;
+                background-image: 
+                    linear-gradient(90deg, transparent 40px, var(--margin-line) 40px, var(--margin-line) 42px, transparent 42px),
+                    repeating-linear-gradient(transparent, transparent 31px, var(--rule-line) 31px, var(--rule-line) 32px);
+            }
+            .margin-note { display: none; }
+            .binder-holes { left: 6px; }
+        }
+    </style>
+</head>
+<body class="scan-mode">
+
+    <div class="toolbar">
+        <span>📓 <strong>Topper's Exam Revision Notebook</strong> (9 Pages)</span>
+        <button class="secondary" onclick="document.body.classList.toggle('scan-mode')">Toggle Scan Filter</button>
+        <button onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+
+    <!-- ==================== PAGE 1 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 01<br>Topic: Voltage Reg.</div>
+
+        <!-- Cute Margin Doodle: Lightbulb -->
+        <div class="margin-note" style="top: 110px;">
+            <svg width="42" height="48" viewBox="0 0 50 60">
+                <path d="M15,28 C10,20 14,8 25,8 C36,8 40,20 35,28 C32,33 31,37 31,40 L19,40 C19,37 18,33 15,28 Z" fill="#fff200" stroke="#c9182b" stroke-width="2"/>
+                <line x1="19" y1="44" x2="31" y2="44" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="21" y1="48" x2="29" y2="48" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="25" y1="1" x2="25" y2="5" stroke="#c9182b" stroke-width="2"/>
+                <line x1="7" y1="12" x2="11" y2="15" stroke="#c9182b" stroke-width="2"/>
+                <line x1="43" y1="12" x2="39" y2="15" stroke="#c9182b" stroke-width="2"/>
+            </svg>
+            <br>★ V.IMP!
+        </div>
+
+        <h1 class="chapter-title">VOLTAGE REGULATOR: Working Principle, Circuit Design & PCB Implementation</h1>
+
+        <h2 class="section-heading">1. Introduction to Voltage Regulation</h2>
+        
+        <h3 class="sub-heading">1.1 What is a Voltage Regulator?</h3>
+        <div class="imp-box">
+            <strong>Definition:</strong> A <span class="hl">voltage regulator</span> is an electronic circuit or device that maintains a <span class="red-underline">constant output voltage</span> even when the input voltage or load current changes within its specified operating limits.
+        </div>
+        <ul class="notes-list">
+            <li><strong>In simple words:</strong> Converts an <span class="hl">unstable input DC voltage</span> into a <span class="hl">stable & regulated DC output voltage</span>.</li>
+            <li><em>Example:</em> Input = $9\text{V DC} \rightarrow$ Output = $5\text{V DC}$ (stays ~constant even if input fluctuates within range).</li>
+        </ul>
+
+        <h3 class="sub-heading">1.2 Why Do We Need a Voltage Regulator?</h3>
+        <p class="tilt-l">Electronic components operate within strict voltage & current ratings. Excess voltage/current causes:</p>
+        <ul class="notes-list">
+            <li>Excessive power dissipation & overheating of semiconductor junctions.</li>
+            <li>Insulation breakdown & <span class="hl">thermal runaway</span>.</li>
+            <li>Permanent component damage (or explosion in extreme cases!).</li>
+        </ul>
+
+        <div class="split-row">
+            <div class="split-text">
+                <h3 class="sub-heading">1.3 Why Does an LED Require a Resistor?</h3>
+                <ul class="notes-list">
+                    <li>An LED has a <span class="hl">nonlinear I-V characteristic</span> (forward voltage $V_{LED} \approx 1.8\text{V} - 3.5\text{V}$ depending on color).</li>
+                    <li>Connecting directly to a $9\text{V}$ battery causes huge current $\rightarrow$ destroys LED!</li>
+                    <li>A <span class="red-underline">series current-limiting resistor</span> limits current:</li>
+                </ul>
+                <div class="formula-card">
+                    $$R = \frac{V_{supply} - V_{LED}}{I_{LED}}$$
+                </div>
+                <p><strong>Solved Example:</strong> $V_{supply} = 9\text{V}$, $V_{LED} = 2\text{V}$, $I_{LED} = 20\text{mA} = 0.02\text{A}$</p>
+                <ul class="sub-list">
+                    <li>$R = \frac{9 - 2}{0.02} = \mathbf{350\Omega}$ (Use standard <span class="hl">$360\Omega$</span> resistor)</li>
+                    <li>Power: $P = I^2 R = (0.02)^2 \times 350 = \mathbf{0.14\text{W}} \rightarrow$ <span class="imp-circle">$0.25\text{W}$ resistor suitable</span></li>
+                </ul>
+            </div>
+
+            <!-- Hand-drawn LED Circuit Diagram -->
+            <div class="split-diagram">
+                <svg width="260" height="190" viewBox="0 0 260 190">
+                    <!-- Battery -->
+                    <line x1="30" y1="65" x2="30" y2="85" stroke="#0f3d91" stroke-width="2"/>
+                    <line x1="18" y1="85" x2="42" y2="85" stroke="#c9182b" stroke-width="3"/>
+                    <line x1="23" y1="93" x2="37" y2="93" stroke="#0f3d91" stroke-width="2"/>
+                    <line x1="18" y1="101" x2="42" y2="101" stroke="#c9182b" stroke-width="3"/>
+                    <line x1="23" y1="109" x2="37" y2="109" stroke="#0f3d91" stroke-width="2"/>
+                    <line x1="30" y1="109" x2="30" y2="145" stroke="#0f3d91" stroke-width="2"/>
+                    <text x="8" y="78" fill="#c9182b" font-family="Kalam" font-size="14" font-weight="bold">+9V</text>
+                    
+                    <!-- Top Wire & Resistor Zigzag -->
+                    <line x1="30" y1="65" x2="75" y2="65" stroke="#0f3d91" stroke-width="2"/>
+                    <polyline points="75,65 82,55 92,75 102,55 112,75 122,55 130,65" fill="none" stroke="#c9182b" stroke-width="2.5"/>
+                    <text x="80" y="45" fill="#0f3d91" font-family="Kalam" font-size="14" font-weight="bold">R = 360Ω</text>
+                    <line x1="130" y1="65" x2="195" y2="65" stroke="#0f3d91" stroke-width="2"/>
+
+                    <!-- LED Symbol -->
+                    <line x1="195" y1="65" x2="195" y2="88" stroke="#0f3d91" stroke-width="2"/>
+                    <polygon points="182,88 208,88 195,112" fill="#fff200" stroke="#c9182b" stroke-width="2"/>
+                    <line x1="182" y1="112" x2="208" y2="112" stroke="#c9182b" stroke-width="2.5"/>
+                    <!-- Light rays -->
+                    <line x1="212" y1="92" x2="225" y2="82" stroke="#c9182b" stroke-width="1.8"/>
+                    <polygon points="225,82 219,83 223,88" fill="#c9182b"/>
+                    <line x1="214" y1="102" x2="227" y2="92" stroke="#c9182b" stroke-width="1.8"/>
+                    <polygon points="227,92 221,93 225,98" fill="#c9182b"/>
+                    <text x="212" y="118" fill="#0f3d91" font-family="Kalam" font-size="13">LED (2V)</text>
+
+                    <!-- Return Path -->
+                    <line x1="195" y1="112" x2="195" y2="145" stroke="#0f3d91" stroke-width="2"/>
+                    <line x1="30" y1="145" x2="195" y2="145" stroke="#0f3d91" stroke-width="2"/>
+                    
+                    <!-- Current Arrow -->
+                    <line x1="145" y1="57" x2="175" y2="57" stroke="#c9182b" stroke-width="2"/>
+                    <polygon points="175,57 169,53 169,61" fill="#c9182b"/>
+                    <text x="142" y="50" fill="#c9182b" font-family="Kalam" font-size="13">I = 20mA</text>
+                </svg>
+                <div class="diagram-caption">Fig 1.1: LED Current Limiting Circuit</div>
+            </div>
+        </div>
+
+        <div class="sticky-tip">
+            <strong>⚠️ Exam Tip / Common Mistake:</strong> A resistor limits current, <em>NOT</em> voltage! If input voltage fluctuates, LED current also changes. Hence, a <span class="hl">voltage regulator</span> is mandatory for sensitive electronics!
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 2 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 02<br>Topic: LM7805 Basics</div>
+
+        <div class="margin-note" style="top: 140px;">
+            🧠 Memory Trick:<br>
+            <span style="font-size:18px;">78<span style="background:#fff200;padding:0 3px;">XX</span></span><br>
+            78 = +ve<br>
+            XX = Volts!
+        </div>
+
+        <h2 class="section-heading">2. Fundamentals of a Voltage Regulator</h2>
+        <ul class="notes-list">
+            <li><strong>Main Purpose:</strong> Maintain constant DC output & protect sensitive circuits from supply variations.</li>
+        </ul>
+
+        <!-- Hand-Drawn Block Diagram -->
+        <div style="text-align:center; margin: 10px 0;">
+            <svg width="640" height="85" viewBox="0 0 640 85" style="max-width:100%;">
+                <rect x="5" y="15" width="125" height="45" rx="6" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="67" y="35" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="14" font-weight="bold">Input DC Supply</text>
+                <text x="67" y="52" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="13">(e.g., 9V DC)</text>
+                
+                <line x1="130" y1="37" x2="165" y2="37" stroke="#c9182b" stroke-width="2.5"/>
+                <polygon points="165,37 157,32 157,42" fill="#c9182b"/>
+
+                <rect x="168" y="15" width="145" height="45" rx="6" fill="#fff3b0" stroke="#c9182b" stroke-width="2.5"/>
+                <text x="240" y="35" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="15" font-weight="bold">Voltage Regulator</text>
+                <text x="240" y="52" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="13">(LM7805)</text>
+
+                <line x1="313" y1="37" x2="348" y2="37" stroke="#c9182b" stroke-width="2.5"/>
+                <polygon points="348,37 340,32 340,42" fill="#c9182b"/>
+
+                <rect x="351" y="15" width="130" height="45" rx="6" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="416" y="35" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="14" font-weight="bold">Stable DC Out</text>
+                <text x="416" y="52" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="13">(+5V DC)</text>
+
+                <line x1="481" y1="37" x2="515" y2="37" stroke="#c9182b" stroke-width="2.5"/>
+                <polygon points="515,37 507,32 507,42" fill="#c9182b"/>
+
+                <rect x="518" y="15" width="115" height="45" rx="6" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="575" y="35" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="14" font-weight="bold">Electronic Load</text>
+                <text x="575" y="52" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="13">(Microcontroller)</text>
+            </svg>
+        </div>
+
+        <ul class="notes-list">
+            <li><strong>Characteristics of a Good Regulator:</strong> Constant $V_{out}$, low ripple, good line & load regulation, adequate $I_{out}$, <span class="hl">thermal protection</span>, and <span class="hl">short-circuit protection</span>.</li>
+            <li><span class="red-underline"><strong>Line Regulation:</strong></span> Ability to maintain constant $V_{out}$ when <strong>input voltage</strong> changes.</li>
+            <li><span class="red-underline"><strong>Load Regulation:</strong></span> Ability to maintain constant $V_{out}$ when <strong>load current</strong> changes (e.g., No-load: $5.02\text{V} \rightarrow$ Loaded: $4.99\text{V}$).</li>
+        </ul>
+
+        <h2 class="section-heading">3. Introduction to the LM7805 Voltage Regulator</h2>
+        <div class="split-row">
+            <div class="split-text">
+                <ul class="notes-list">
+                    <li><span class="hl">LM7805</span> is a <strong>3-terminal, fixed positive linear regulator IC</strong> giving <span class="imp-circle">$+5\text{V DC}$</span> output.</li>
+                    <li>Belongs to <strong>78XX series</strong> (last 2 digits = regulated output voltage):</li>
+                </ul>
+                <table class="sketch-table">
+                    <tr><th>IC</th><th>7805</th><th>7806</th><th>7808</th><th>7809</th><th>7812</th><th>7815</th></tr>
+                    <tr><td><strong>$V_{out}$</strong></td><td><span class="hl">$+5\text{V}$</span></td><td>$+6\text{V}$</td><td>$+8\text{V}$</td><td>$+9\text{V}$</td><td>$+12\text{V}$</td><td>$+15\text{V}$</td></tr>
+                </table>
+                <ul class="notes-list">
+                    <li><strong>Features:</strong> Internal current limiting, thermal shutdown, Safe Operating Area (SOA) protection, max current $\approx 1\text{A}-1.5\text{A}$ (requires proper heatsink!).</li>
+                    <li><strong>Operating Voltage:</strong> Practical min input $\approx \mathbf{7\text{V}}$ (project uses $9\text{V}$ or $12\text{V}$). Note: $35\text{V}$ is the <em>absolute max rating</em>, NOT normal operating voltage!</li>
+                </ul>
+            </div>
+
+            <!-- Hand-drawn TO-220 Pinout Diagram -->
+            <div class="split-diagram">
+                <svg width="240" height="230" viewBox="0 0 240 230">
+                    <!-- Heatsink Tab -->
+                    <rect x="75" y="15" width="90" height="30" rx="3" fill="#d9d9d9" stroke="#0f3d91" stroke-width="2"/>
+                    <circle cx="120" cy="30" r="8" fill="#fdfbf4" stroke="#0f3d91" stroke-width="2"/>
+                    <!-- IC Body -->
+                    <rect x="70" y="45" width="100" height="75" fill="#4a4e69" stroke="#0f3d91" stroke-width="2"/>
+                    <text x="120" y="75" text-anchor="middle" fill="#fff" font-family="Permanent Marker" font-size="16">LM7805</text>
+                    <text x="120" y="96" text-anchor="middle" fill="#fff200" font-family="Kalam" font-size="13">TO-220 (Front)</text>
+                    <!-- Pins -->
+                    <rect x="85" y="120" width="6" height="55" fill="#b0b0b0" stroke="#0f3d91" stroke-width="1.5"/>
+                    <rect x="117" y="120" width="6" height="55" fill="#b0b0b0" stroke="#0f3d91" stroke-width="1.5"/>
+                    <rect x="149" y="120" width="6" height="55" fill="#b0b0b0" stroke="#0f3d91" stroke-width="1.5"/>
+                    <!-- Pin Labels -->
+                    <text x="42" y="192" fill="#c9182b" font-family="Kalam" font-size="14" font-weight="bold">1: INPUT</text>
+                    <line x1="85" y1="165" x2="65" y2="178" stroke="#c9182b" stroke-width="1.5"/>
+                    
+                    <text x="98" y="212" fill="#0f3d91" font-family="Kalam" font-size="14" font-weight="bold">2: GND</text>
+                    <line x1="120" y1="175" x2="120" y2="196" stroke="#0f3d91" stroke-width="1.5"/>
+
+                    <text x="150" y="192" fill="#c9182b" font-family="Kalam" font-size="14" font-weight="bold">3: OUT (+5V)</text>
+                    <line x1="155" y1="165" x2="175" y2="178" stroke="#c9182b" stroke-width="1.5"/>
+                </svg>
+                <div class="diagram-caption">Fig 3.1: LM7805 Pinout (Front View)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 3 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 03<br>Topic: Working & Caps</div>
+
+        <h2 class="section-heading">4. Working Principle of LM7805</h2>
+        <ul class="notes-list">
+            <li>LM7805 is a <span class="hl">linear voltage regulator</span>: it maintains constant $V_{out}$ by dropping excess voltage internally across a <span class="red-underline">series pass transistor</span> operating in its linear region.</li>
+            <li><strong>Voltage Drop Formula:</strong> <span class="formula-card">$V_{drop} = V_{in} - V_{out}$</span></li>
+            <ul class="sub-list">
+                <li>If $V_{in} = 9\text{V} \rightarrow V_{drop} = 9 - 5 = \mathbf{4\text{V}}$</li>
+                <li>If $V_{in} = 12\text{V} \rightarrow V_{drop} = 12 - 5 = \mathbf{7\text{V}}$ (Output still remains $+5\text{V}$!)</li>
+            </ul>
+            <li><strong>Why called Linear?</strong> Pass transistor operates in linear region and dissipates excess power as <strong>heat</strong> (simpler than switching regulators, but lower efficiency).</li>
+            <li><strong>Internal Blocks:</strong> Voltage reference + Error amplifier + Series pass transistor + Feedback network + Current limiting + Thermal shutdown.</li>
+        </ul>
+
+        <h2 class="section-heading">5. Capacitors Used in the LM7805 Circuit</h2>
+        <p>Capacitors ensure <span class="hl">regulator stability</span>, <span class="hl">noise reduction</span>, and <span class="hl">fast transient response</span>:</p>
+
+        <table class="sketch-table">
+            <thead>
+                <tr>
+                    <th>Cap</th>
+                    <th>Value & Type</th>
+                    <th>Location</th>
+                    <th>Main Engineering Purpose</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>C1</strong></td>
+                    <td><span class="hl">$0.22\mu\text{F}$</span> (Electrolytic)</td>
+                    <td>Input to GND</td>
+                    <td>Input filtering; reduces disturbances from long supply wires (parasitic inductance). <em>Polarized!</em></td>
+                </tr>
+                <tr>
+                    <td><strong>C2</strong></td>
+                    <td><span class="hl">$0.1\mu\text{F}$</span> ($100\text{nF}$ Ceramic)</td>
+                    <td>Input to GND (Close to IC)</td>
+                    <td>Input bypass; low-impedance path to suppress high-frequency noise.</td>
+                </tr>
+                <tr>
+                    <td><strong>C3</strong></td>
+                    <td><span class="hl">$0.1\mu\text{F}$</span> ($100\text{nF}$ Ceramic)</td>
+                    <td>Output to GND (Close to IC)</td>
+                    <td>Output bypass; suppresses HF noise & improves transient response.</td>
+                </tr>
+                <tr>
+                    <td><strong>C4</strong></td>
+                    <td><span class="hl">$10\mu\text{F}$</span> (Electrolytic)</td>
+                    <td>Output to GND</td>
+                    <td>Output smoothing; stores energy & supplies current during sudden load changes. <em>Polarized!</em></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <ul class="notes-list">
+            <li><strong>Capacitor Energy Formula:</strong> <span class="formula-card">$E = \frac{1}{2}CV^2$</span> (Joules). Discharges briefly during voltage dips, though it cannot power the load indefinitely when disconnected.</li>
+        </ul>
+
+        <div class="sticky-tip">
+            <strong>📌 PCB Layout Golden Rule:</strong> Always place bypass capacitors ($C_2, C_3$) <span class="red-underline">physically close to the IC pins</span>! Long PCB traces add parasitic inductance, making distant bypass capacitors ineffective against fast transients.
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 4 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 04<br>Topic: Protection & Circuit</div>
+
+        <div class="margin-note" style="top: 125px;">
+            🛡️ Diode<br>Guard!<br>
+            <svg width="40" height="35" viewBox="0 0 40 35">
+                <path d="M20,3 L34,9 L34,20 C34,27 20,33 20,33 C20,33 6,27 6,20 L6,9 Z" fill="#fff3b0" stroke="#c9182b" stroke-width="2"/>
+                <polyline points="13,18 18,23 28,13" fill="none" stroke="#0f3d91" stroke-width="2.5"/>
+            </svg>
+        </div>
+
+        <h2 class="section-heading">6. Reverse Polarity Protection Using a Diode</h2>
+        <ul class="notes-list">
+            <li><strong>Reverse Polarity:</strong> Accidentally swapping battery $+$ and $-$ terminals $\rightarrow$ can destroy the IC!</li>
+            <li><strong>How Diode Protects:</strong> Forward-biased (conducts) when connected properly; <span class="hl">reverse-biased (blocks current)</span> when polarity is swapped.</li>
+            <li><strong>Why Choose a <span class="imp-circle">Schottky Diode</span> over Silicon Rectifier (1N400x)?</strong></li>
+            <ul class="sub-list">
+                <li><strong>Silicon Rectifier (1N400x):</strong> $V_f \approx 0.6\text{V} - 0.8\text{V} \rightarrow$ With $9\text{V}$ input, $V_{in} = 9 - 0.7 = 8.3\text{V}$.</li>
+                <li><strong>Schottky Diode:</strong> Low forward drop <span class="hl">$V_f \approx 0.2\text{V} - 0.4\text{V}$</span> & fast switching $\rightarrow$ With $9\text{V}$ input ($V_f = 0.3\text{V}$), $V_{in} = 9 - 0.3 = \mathbf{8.7\text{V}}$ (preserves headroom & reduces heat!).</li>
+                <li><strong>Diode Power Loss:</strong> <span class="formula-card">$P_{diode} = V_f \times I$</span> (For $0.3\text{V}$ & $0.5\text{A} \rightarrow P = \mathbf{0.15\text{W}}$).</li>
+            </ul>
+            <li><strong>Selection Parameters:</strong> Max forward current ($I_F$), Peak Reverse Voltage ($PIV$), $V_f$, power dissipation, thermal & package type.</li>
+        </ul>
+
+        <h2 class="section-heading">7. Complete LM7805 Voltage Regulator Circuit</h2>
+        
+        <!-- Hand-Drawn Complete Schematic Diagram -->
+        <div style="background: rgba(255,255,255,0.65); border: 2px solid #8faadc; border-radius: 12px; padding: 10px; margin: 8px 0; text-align:center;">
+            <svg width="680" height="235" viewBox="0 0 680 235" style="max-width:100%;">
+                <!-- Input Terminal -->
+                <circle cx="35" cy="65" r="5" fill="#fff" stroke="#c9182b" stroke-width="2"/>
+                <text x="12" y="50" fill="#c9182b" font-family="Kalam" font-size="14" font-weight="bold">+9V/12V</text>
+                <line x1="40" y1="65" x2="85" y2="65" stroke="#0f3d91" stroke-width="2"/>
+
+                <!-- Schottky Diode D1 -->
+                <polygon points="85,53 85,77 108,65" fill="#fff200" stroke="#c9182b" stroke-width="2"/>
+                <polyline points="103,53 108,53 108,77 113,77" fill="none" stroke="#c9182b" stroke-width="2"/>
+                <text x="82" y="42" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">D1 (Schottky)</text>
+                <line x1="108" y1="65" x2="290" y2="65" stroke="#0f3d91" stroke-width="2"/>
+
+                <!-- C1 (0.22uF) -->
+                <circle cx="155" cy="65" r="3" fill="#0f3d91"/>
+                <line x1="155" y1="65" x2="155" y2="115" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="142" y1="115" x2="168" y2="115" stroke="#c9182b" stroke-width="2.5"/>
+                <path d="M142,125 Q155,119 168,125" fill="none" stroke="#0f3d91" stroke-width="2.5"/>
+                <line x1="155" y1="123" x2="155" y2="180" stroke="#0f3d91" stroke-width="2"/>
+                <text x="163" y="106" fill="#c9182b" font-family="Kalam" font-size="13">+</text>
+                <text x="112" y="145" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">C1: 0.22µF</text>
+
+                <!-- C2 (0.1uF) -->
+                <circle cx="235" cy="65" r="3" fill="#0f3d91"/>
+                <line x1="235" y1="65" x2="235" y2="115" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="223" y1="115" x2="247" y2="115" stroke="#0f3d91" stroke-width="2.5"/>
+                <line x1="223" y1="123" x2="247" y2="123" stroke="#0f3d91" stroke-width="2.5"/>
+                <line x1="235" y1="123" x2="235" y2="180" stroke="#0f3d91" stroke-width="2"/>
+                <text x="195" y="145" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">C2: 0.1µF</text>
+
+                <!-- LM7805 Block -->
+                <rect x="290" y="42" width="110" height="65" rx="6" fill="#fff3b0" stroke="#c9182b" stroke-width="2.5"/>
+                <text x="345" y="72" text-anchor="middle" fill="#c9182b" font-family="Permanent Marker" font-size="16">LM7805</text>
+                <text x="303" y="60" fill="#0f3d91" font-family="Kalam" font-size="12" font-weight="bold">1:IN</text>
+                <text x="372" y="60" fill="#0f3d91" font-family="Kalam" font-size="12" font-weight="bold">3:OUT</text>
+                <text x="345" y="102" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="12" font-weight="bold">2:GND</text>
+                <line x1="345" y1="107" x2="345" y2="180" stroke="#0f3d91" stroke-width="2"/>
+
+                <!-- Output Line -->
+                <line x1="400" y1="65" x2="620" y2="65" stroke="#0f3d91" stroke-width="2"/>
+
+                <!-- C3 (0.1uF) -->
+                <circle cx="455" cy="65" r="3" fill="#0f3d91"/>
+                <line x1="455" y1="65" x2="455" y2="115" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="443" y1="115" x2="467" y2="115" stroke="#0f3d91" stroke-width="2.5"/>
+                <line x1="443" y1="123" x2="467" y2="123" stroke="#0f3d91" stroke-width="2.5"/>
+                <line x1="455" y1="123" x2="455" y2="180" stroke="#0f3d91" stroke-width="2"/>
+                <text x="415" y="145" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">C3: 0.1µF</text>
+
+                <!-- C4 (10uF) -->
+                <circle cx="535" cy="65" r="3" fill="#0f3d91"/>
+                <line x1="535" y1="65" x2="535" y2="115" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="522" y1="115" x2="548" y2="115" stroke="#c9182b" stroke-width="2.5"/>
+                <path d="M522,125 Q535,119 548,125" fill="none" stroke="#0f3d91" stroke-width="2.5"/>
+                <line x1="535" y1="123" x2="535" y2="180" stroke="#0f3d91" stroke-width="2"/>
+                <text x="543" y="106" fill="#c9182b" font-family="Kalam" font-size="13">+</text>
+                <text x="495" y="145" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">C4: 10µF</text>
+
+                <!-- Output Terminal -->
+                <circle cx="625" cy="65" r="5" fill="#fff200" stroke="#c9182b" stroke-width="2"/>
+                <text x="605" y="50" fill="#c9182b" font-family="Kalam" font-size="14" font-weight="bold">+5V OUT</text>
+
+                <!-- Common Ground Rail -->
+                <circle cx="35" cy="180" r="5" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="15" y="202" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">GND (-)</text>
+                <line x1="40" y1="180" x2="620" y2="180" stroke="#0f3d91" stroke-width="2.5"/>
+                <circle cx="625" cy="180" r="5" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="612" y="202" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">GND</text>
+                
+                <!-- Earth Symbol -->
+                <line x1="345" y1="180" x2="345" y2="198" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="330" y1="198" x2="360" y2="198" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="335" y1="204" x2="355" y2="204" stroke="#0f3d91" stroke-width="2"/>
+                <line x1="340" y1="210" x2="350" y2="210" stroke="#0f3d91" stroke-width="2"/>
+            </svg>
+            <div class="diagram-caption">Fig 7.1: Complete LM7805 5V Regulated Power Supply Circuit</div>
+        </div>
+        <p><strong>Connection Rule:</strong> All capacitors connect in <span class="hl">parallel</span> across supply & GND. Double-check polarity of electrolytic caps ($C_1, C_4$)!</p>
+    </div>
+
+    <!-- ==================== PAGE 5 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 05<br>Topic: Efficiency & Testing</div>
+
+        <div class="margin-note" style="top: 100px;">
+            🔥 Heat Alert!<br>
+            Use Heatsink<br>if $P_{loss} > 1\text{W}$!
+        </div>
+
+        <h2 class="section-heading">8. Linear Regulator Efficiency & Heat Dissipation</h2>
+        <ul class="notes-list">
+            <li>Excess power is converted directly into <span class="hl">heat</span>:</li>
+            <li><strong>Power Dissipation:</strong> <span class="formula-card">$P_{loss} = (V_{in} - V_{out}) \times I_{out}$</span>
+                <br><em>Example:</em> $V_{in}=9\text{V}, V_{out}=5\text{V}, I_{out}=0.5\text{A} \rightarrow P_{loss} = (9 - 5) \times 0.5 = \mathbf{2\text{W}}$ (Needs heatsink!).
+            </li>
+            <li><strong>Efficiency ($\eta$):</strong> <span class="formula-card">$\eta = \left(\frac{V_{out}}{V_{in}}\right) \times 100\%$</span>
+                <br><em>Example:</em> For $9\text{V} \rightarrow 5\text{V}$: $\eta = \frac{5}{9} \times 100 = \mathbf{55.56\%}$ (Rest $44.44\%$ wasted as heat!).
+            </li>
+            <li><strong>Thermal Check:</strong> Always evaluate $P_{loss}$, junction temperature ($T_J$), ambient temp ($T_A$), and package/heatsink thermal resistance before running high currents.</li>
+        </ul>
+
+        <h2 class="section-heading">9. Breadboard Testing & Verification</h2>
+        <p>Always prototype on a <span class="red-underline">breadboard before PCB fabrication</span> to catch wiring/design errors early:</p>
+        <table class="sketch-table">
+            <tr>
+                <th>Test Condition</th>
+                <th>Expected Multimeter Output</th>
+            </tr>
+            <tr><td>Correct $9\text{V}$ or $12\text{V}$ Input</td><td><span class="hl">$\approx +5\text{V DC}$</span></td></tr>
+            <tr><td>Reversed Input Polarity ($-9\text{V}$)</td><td><span class="hl">$\approx 0\text{V}$</span> (Protected by Schottky diode!)</td></tr>
+            <tr><td>No Load vs Connected Load</td><td>Remains steady at $\approx 5\text{V}$ within tolerance</td></tr>
+        </table>
+
+        <h2 class="section-heading">10. PCB Design Using Altium Designer (Workflow)</h2>
+        <p>Altium Designer is an <strong>EDA (Electronic Design Automation)</strong> tool used to turn schematics into manufacturing-ready PCBs:</p>
+
+        <!-- Hand-drawn Altium Workflow Flowchart -->
+        <div style="background: rgba(255,255,255,0.6); border: 1.5px dashed #c9182b; border-radius: 12px; padding: 10px; margin: 8px 0;">
+            <svg width="680" height="150" viewBox="0 0 680 150" style="max-width:100%;">
+                <!-- Row 1 -->
+                <rect x="5" y="10" width="120" height="42" rx="6" fill="#fff3b0" stroke="#0f3d91" stroke-width="2"/>
+                <text x="65" y="28" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">1. New Project</text>
+                <text x="65" y="44" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="11">(.PrjPcb)</text>
+                <line x1="125" y1="31" x2="145" y2="31" stroke="#c9182b" stroke-width="2"/><polygon points="145,31 139,27 139,35" fill="#c9182b"/>
+
+                <rect x="147" y="10" width="120" height="42" rx="6" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="207" y="28" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">2. Schematic</text>
+                <text x="207" y="44" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="11">Place & Wire</text>
+                <line x1="267" y1="31" x2="287" y2="31" stroke="#c9182b" stroke-width="2"/><polygon points="287,31 281,27 281,35" fill="#c9182b"/>
+
+                <rect x="289" y="10" width="120" height="42" rx="6" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="349" y="28" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">3. Annotate</text>
+                <text x="349" y="44" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="11">U1, D1, C1..C4</text>
+                <line x1="409" y1="31" x2="429" y2="31" stroke="#c9182b" stroke-width="2"/><polygon points="429,31 423,27 423,35" fill="#c9182b"/>
+
+                <rect x="431" y="10" width="120" height="42" rx="6" fill="#fff3b0" stroke="#c9182b" stroke-width="2"/>
+                <text x="491" y="28" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="13" font-weight="bold">4. Validate</text>
+                <text x="491" y="44" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="11">Check Errors</text>
+                
+                <!-- Connector down to Row 2 -->
+                <polyline points="491,52 491,72 65,72 65,90" fill="none" stroke="#c9182b" stroke-width="2"/>
+                <polygon points="65,90 61,84 69,84" fill="#c9182b"/>
+
+                <!-- Row 2 -->
+                <rect x="5" y="92" width="120" height="42" rx="6" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="65" y="110" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">5. Import to PCB</text>
+                <text x="65" y="126" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="11">Place & Outline</text>
+                <line x1="125" y1="113" x2="145" y2="113" stroke="#c9182b" stroke-width="2"/><polygon points="145,113 139,109 139,117" fill="#c9182b"/>
+
+                <rect x="147" y="92" width="120" height="42" rx="6" fill="#fff" stroke="#0f3d91" stroke-width="2"/>
+                <text x="207" y="110" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">6. Route Tracks</text>
+                <text x="207" y="126" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="11">Wide Power Tracks</text>
+                <line x1="267" y1="113" x2="287" y2="113" stroke="#c9182b" stroke-width="2"/><polygon points="287,113 281,109 281,117" fill="#c9182b"/>
+
+                <rect x="289" y="92" width="120" height="42" rx="6" fill="#fff3b0" stroke="#c9182b" stroke-width="2"/>
+                <text x="349" y="110" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="13" font-weight="bold">7. Run DRC</text>
+                <text x="349" y="126" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="11">Design Rule Check</text>
+                <line x1="409" y1="113" x2="429" y2="113" stroke="#c9182b" stroke-width="2"/><polygon points="429,113 423,109 423,117" fill="#c9182b"/>
+
+                <rect x="431" y="92" width="125" height="42" rx="6" fill="#fff3b0" stroke="#0f3d91" stroke-width="2"/>
+                <text x="493" y="110" text-anchor="middle" fill="#0f3d91" font-family="Kalam" font-size="13" font-weight="bold">8. Gerber & Drill</text>
+                <text x="493" y="126" text-anchor="middle" fill="#c9182b" font-family="Kalam" font-size="11">Fab & Assemble!</text>
+            </svg>
+        </div>
+
+        <ul class="notes-list">
+            <li><strong>Key Altium Shortcuts & Steps:</strong> Press <span class="hl">Spacebar</span> to rotate components; create nets (<span class="hl">VIN, GND, +5V</span>); annotate via <em>Tools $\rightarrow$ Annotation</em>; validate via <em>Project $\rightarrow$ Validate Project</em>.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== PAGE 6 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 06<br>Topic: PCB Layout & Gerber</div>
+
+        <h2 class="section-heading">11. PCB Layout Development</h2>
+        <div class="split-row">
+            <div class="split-text">
+                <ul class="notes-list">
+                    <li><strong>Import:</strong> <em>Design $\rightarrow$ Import Changes From [Project]</em>.</li>
+                    <li><strong>Placement Flow:</strong> Input Conn $\rightarrow$ D1 $\rightarrow$ Input Caps $\rightarrow$ LM7805 $\rightarrow$ Output Caps $\rightarrow$ Output Conn.</li>
+                    <li><strong>Board Shape:</strong> Define boundary on a mechanical layer (<span class="hl">BOARD_OUTLINE / CUTOUT</span>).</li>
+                    <li><strong>Silkscreen:</strong> Add clear labels (<span class="hl">+9V/VIN, GND, +5V OUT, LM7805</span>) without overlapping pads.</li>
+                    <li><strong>Routing:</strong> Manual routing is preferred over autorouting for power supplies to control <span class="red-underline">track width</span> (current capacity) & short ground paths.</li>
+                    <li><strong>Design Rule Check (DRC):</strong> Checks clearances, unrouted nets & silkscreen-to-solder-mask spacing.</li>
+                </ul>
+            </div>
+
+            <!-- Hand-drawn PCB Layout Sketch -->
+            <div class="split-diagram">
+                <svg width="250" height="190" viewBox="0 0 250 190">
+                    <!-- PCB Board Outline -->
+                    <rect x="15" y="20" width="220" height="135" rx="8" fill="#1b4332" stroke="#c9182b" stroke-width="2.5"/>
+                    <text x="125" y="36" text-anchor="middle" fill="#fff" font-family="Patrick Hand" font-size="12">SILKSCREEN: +5V REGULATOR</text>
+                    
+                    <!-- Pads & Components -->
+                    <rect x="25" y="55" width="22" height="45" fill="#d8f3dc" stroke="#fff" stroke-width="1"/>
+                    <text x="36" y="114" text-anchor="middle" fill="#ffd166" font-family="Kalam" font-size="11">J1(IN)</text>
+
+                    <rect x="60" y="65" width="25" height="15" fill="#e63946" stroke="#fff" stroke-width="1"/>
+                    <text x="72" y="94" text-anchor="middle" fill="#ffd166" font-family="Kalam" font-size="11">D1</text>
+
+                    <!-- LM7805 Footprint -->
+                    <rect x="105" y="48" width="40" height="35" fill="#adb5bd" stroke="#fff" stroke-width="1.5"/>
+                    <text x="125" y="70" text-anchor="middle" fill="#000" font-family="Kalam" font-size="11" font-weight="bold">7805</text>
+
+                    <!-- Wide Copper Tracks -->
+                    <polyline points="47,72 60,72" stroke="#ff9f1c" stroke-width="4"/>
+                    <polyline points="85,72 110,72 110,95" stroke="#ff9f1c" stroke-width="4" fill="none"/>
+                    <polyline points="140,95 140,72 195,72" stroke="#ff9f1c" stroke-width="4" fill="none"/>
+
+                    <!-- Output Conn -->
+                    <rect x="198" y="55" width="22" height="45" fill="#d8f3dc" stroke="#fff" stroke-width="1"/>
+                    <text x="209" y="114" text-anchor="middle" fill="#ffd166" font-family="Kalam" font-size="11">J2(+5V)</text>
+
+                    <text x="125" y="143" text-anchor="middle" fill="#95d5b2" font-family="Kalam" font-size="11">Wide Power Tracks + 3D View Check</text>
+                </svg>
+                <div class="diagram-caption">Fig 11.1: Organized PCB Component Flow</div>
+            </div>
+        </div>
+
+        <h2 class="section-heading">12 & 13. 3D Inspection & Generating Manufacturing Files</h2>
+        <ul class="notes-list">
+            <li><strong>3D Inspection:</strong> Verify physical component spacing, orientation, and mechanical fit before ordering.</li>
+            <li><strong>Smart PDF:</strong> <em>File $\rightarrow$ Smart PDF</em> (for documentation & troubleshooting).</li>
+            <li><span class="imp-circle"><strong>Gerber Files:</strong></span> Industry-standard manufacturing files describing PCB layers (Top/Bottom Copper, Solder Mask, Silkscreen, Board Outline) + <span class="hl">NC Drill file</span> for holes. (Generated in <strong>Millimeters</strong>).</li>
+        </ul>
+
+        <h2 class="section-heading">14 & 15. PCB Manufacturing & Soldering</h2>
+        <ul class="notes-list">
+            <li><strong>Fabrication (e.g., JLCPCB):</strong> Upload zipped Gerber files $\rightarrow$ inspect board preview $\rightarrow$ set quantity/thickness $\rightarrow$ order.</li>
+            <li><strong>Soldering & Inspection:</strong> Match footprints, double-check <span class="red-underline">capacitor & diode polarity</span>, solder cleanly, clip leads, and inspect for <span class="hl">no solder bridges or cold joints</span>.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== PAGE 7 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 07<br>Topic: Testing & Limits</div>
+
+        <div class="margin-note" style="top: 240px;">
+            ⚡ Buck vs Linear:<br>
+            Buck = High $\eta$!<br>
+            7805 = Low Noise!
+        </div>
+
+        <h2 class="section-heading">16. Testing the Completed PCB</h2>
+        <ul class="notes-list">
+            <li><strong>Visual Check First:</strong> Check for solder bridges, shorts, and component orientation <em>before</em> powering on!</li>
+            <li><strong>Test 1 (Normal Input):</strong> Apply $9\text{V} \rightarrow$ Multimeter reads <span class="hl">$\approx +5\text{V}$</span>.</li>
+            <li><strong>Test 2 (Reverse Polarity):</strong> Swap battery leads $\rightarrow$ Diode blocks current, output reads <span class="hl">$\approx 0\text{V}$</span>.</li>
+            <li><strong>Test 3 & 4 (Load & USB Test):</strong> Connecting a phone via USB gives $\approx 4.6\text{V}$ at $0.26\text{A}$ (Note: Dedicated USB charging ID & protection ICs are needed for full USB compliance).</li>
+        </ul>
+
+        <h2 class="section-heading">17 & 18. Design Limitations & Applications</h2>
+        <ul class="notes-list">
+            <li><strong>Limitations of LM7805:</strong> Low efficiency, wastes excess power as heat, needs $V_{in} \ge 7\text{V}$, thermally limited current.</li>
+            <li><strong>Why a 9V Battery is Bad for Phone Charging:</strong> Small rectangular $9\text{V}$ batteries have low mAh capacity + LM7805 wastes ~45% power as heat. <span class="hl">Switching Buck Converters (e.g., LM2596)</span> are far better for USB chargers!</li>
+            <li><strong>Applications:</strong> Microcontroller boards, embedded systems, sensors, industrial controls, IoT & digital electronics.</li>
+        </ul>
+
+        <h2 class="section-heading">19 & 21. Master Formula Sheet & Linear vs Switching</h2>
+        <div class="split-row">
+            <div class="split-text">
+                <table class="sketch-table">
+                    <tr><th>Parameter</th><th>Formula</th></tr>
+                    <tr><td>LED Resistor</td><td>$R = \frac{V_{supply} - V_{LED}}{I_{LED}}$</td></tr>
+                    <tr><td>Voltage Drop</td><td>$V_{drop} = V_{in} - V_{out}$</td></tr>
+                    <tr><td>Regulator Loss</td><td>$P_{loss} = (V_{in} - V_{out}) \times I_{out}$</td></tr>
+                    <tr><td>Diode Loss</td><td>$P_{diode} = V_f \times I$</td></tr>
+                    <tr><td>Efficiency</td><td>$\eta = \left(\frac{V_{out}}{V_{in}}\right) \times 100\%$</td></tr>
+                    <tr><td>Cap Energy</td><td>$E = \frac{1}{2}CV^2$</td></tr>
+                </table>
+            </div>
+            <div class="split-text">
+                <table class="sketch-table">
+                    <tr><th>Feature</th><th>LM7805 (Linear)</th><th>Buck (Switching)</th></tr>
+                    <tr><td><strong>Efficiency</strong></td><td>Lower (~55%)</td><td><span class="hl">Higher (85–95%)</span></td></tr>
+                    <tr><td><strong>Heat</strong></td><td>High</td><td>Low</td></tr>
+                    <tr><td><strong>Noise/Ripple</strong></td><td><span class="hl">Very Low</span></td><td>Higher (needs filter)</td></tr>
+                    <tr><td><strong>Complexity</strong></td><td>Simple</td><td>Complex (inductor)</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 8 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 08<br>Topic: Design Numericals</div>
+
+        <h2 class="section-heading">22. Practical Design Calculations (Exam Numerical!)</h2>
+        <div class="imp-box">
+            <strong>Given Specifications:</strong> Input $V_{supply} = 9\text{V}$, Output $V_{out} = 5\text{V}$, Load Current $I_{out} = 0.5\text{A}$, Schottky Diode Drop $V_f = 0.3\text{V}$, Output Cap $C_4 = 10\mu\text{F}$.
+        </div>
+
+        <ul class="notes-list">
+            <li><strong>Step 1: Voltage at Regulator Input ($V_{in}$)</strong>
+                <br>$$V_{in} = V_{supply} - V_f = 9\text{V} - 0.3\text{V} = \mathbf{8.7\text{V}}$$
+            </li>
+            <li><strong>Step 2: Voltage Dropped Across LM7805 ($V_{drop}$)</strong>
+                <br>$$V_{drop} = V_{in} - V_{out} = 8.7\text{V} - 5\text{V} = \mathbf{3.7\text{V}}$$
+            </li>
+            <li><strong>Step 3: Regulator Power Dissipation ($P_{loss}$)</strong>
+                <br>$$P_{loss} = V_{drop} \times I_{out} = 3.7\text{V} \times 0.5\text{A} = \text{\hl{1.85\text{W}}}$$
+            </li>
+            <li><strong>Step 4: Linear Regulator Efficiency ($\eta$)</strong>
+                <br>$$\eta = \left(\frac{V_{out}}{V_{in}}\right) \times 100\% = \left(\frac{5}{8.7}\right) \times 100\% \approx \text{\hl{57.47\%}}$$
+            </li>
+        </ul>
+
+        <div class="sticky-tip">
+            <strong>💡 Thermal Warning Case:</strong> If $V_{in} = 12\text{V}, V_{out} = 5\text{V}, I_{out} = 1\text{A}$, then $P_{loss} = (12 - 5) \times 1 = \mathbf{7\text{W}}$! Without a heatsink, the TO-220 package will rapidly overheat and trigger <strong>thermal shutdown</strong>.
+        </div>
+
+        <h2 class="section-heading">20. Ultra-Quick Revision Checklist</h2>
+        <ul class="notes-list">
+            <li><strong>LM7805:</strong> 3-pin (+5V fixed linear regulator); Pins: 1-In, 2-GND, 3-Out.</li>
+            <li><strong>Capacitors:</strong> $C_1 (0.22\mu\text{F})$ input filter, $C_2/C_3 (0.1\mu\text{F})$ HF bypass close to IC, $C_4 (10\mu\text{F})$ output smoothing.</li>
+            <li><strong>Schottky Diode:</strong> Low $V_f$ ($\approx 0.3\text{V}$) for reverse-polarity protection with minimal voltage loss.</li>
+            <li><strong>PCB Flow:</strong> Schematic $\rightarrow$ Annotate $\rightarrow$ Validate $\rightarrow$ Layout $\rightarrow$ Route $\rightarrow$ DRC $\rightarrow$ Gerber/Drill $\rightarrow$ Solder & Test.</li>
+        </ul>
+    </div>
+
+    <!-- ==================== PAGE 9 ==================== -->
+    <div class="notebook-page">
+        <div class="binder-holes">
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        </div>
+        <div class="page-meta">Page: 09<br>Topic: Viva & Q&A</div>
+
+        <div class="margin-note" style="top: 90px;">
+            🎯 Viva<br>Booster!<br>★ ★ ★
+        </div>
+
+        <h2 class="section-heading">23. Important Viva & Interview Questions</h2>
+        <ul class="notes-list">
+            <li><strong>Q1. What does "7805" signify?</strong><br>
+                <em>Ans:</em> "78" denotes a positive fixed linear voltage regulator series, and "05" denotes a $+5\text{V}$ regulated output.</li>
+            <li><strong>Q2. What is Dropout Voltage?</strong><br>
+                <em>Ans:</em> The <span class="hl">minimum difference</span> ($V_{in} - V_{out}$) required for the regulator to maintain a stable regulated output ($\approx 2\text{V}$ for LM7805, so $V_{in} \ge 7\text{V}$).</li>
+            <li><strong>Q3. Why are $0.1\mu\text{F}$ ceramic capacitors placed right next to the IC pins?</strong><br>
+                <em>Ans:</em> To bypass high-frequency noise and counter parasitic inductance of long PCB traces/wires.</li>
+            <li><strong>Q4. Why is a Schottky diode preferred over a 1N4007 for reverse polarity protection?</strong><br>
+                <em>Ans:</em> Lower forward voltage drop ($0.2\text{V}-0.4\text{V}$ vs $0.7\text{V}$), wasting less voltage headroom and dissipating less heat.</li>
+            <li><strong>Q5. Difference between Line Regulation and Load Regulation?</strong><br>
+                <em>Ans:</em> <span class="red-underline">Line regulation</span> = output stability against $V_{in}$ changes; <span class="red-underline">Load regulation</span> = output stability against $I_{load}$ changes.</li>
+            <li><strong>Q6. What is Thermal Shutdown?</strong><br>
+                <em>Ans:</em> An internal safety mechanism that shuts down or limits the IC when junction temperature exceeds safe limits.</li>
+            <li><strong>Q7. What are DRC and Gerber files in PCB design?</strong><br>
+                <em>Ans:</em> <span class="hl">DRC (Design Rule Check)</span> verifies electrical/manufacturing clearances; <span class="hl">Gerber files</span> are standard fabrication blueprints describing copper, solder mask, and silkscreen layers.</li>
+            <li><strong>Q8. Why is a buck converter preferred over LM7805 for mobile charging?</strong><br>
+                <em>Ans:</em> Buck converters transfer energy via high-frequency switching (~90% efficient) instead of burning excess voltage as heat.</li>
+        </ul>
+
+        <div class="imp-box" style="text-align:center; margin-top: 16px;">
+            <strong>🏆 End of Notes — Best of Luck for Your Exams & Practicals!</strong>
+        </div>
+    </div>
+
+</body>
+</html>

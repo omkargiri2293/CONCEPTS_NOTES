@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topper Handwritten Notes: BLDC vs PMSM, Back EMF & FOC</title>
+    <!-- Google Fonts for authentic handwriting styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <!-- MathJax for clean handwritten-styled math rendering -->
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <style>
+        :root {
+            --paper-bg: #fcfaf2;
+            --line-color: rgba(130, 170, 215, 0.35);
+            --margin-line: rgba(225, 85, 85, 0.45);
+            --blue-gel: #0b3b8c;
+            --blue-gel-dark: #072863;
+            --red-marker: #c91d2b;
+            --yellow-hl: rgba(255, 240, 30, 0.65);
+            --pencil-gray: #4a4a4a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #2b2d31;
+            background-image: radial-gradient(#383a40 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Kalam', cursive;
+            color: var(--blue-gel);
+            line-height: 1.65;
+            padding: 20px 10px 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Top Toolbar (Non-printable) */
+        .toolbar {
+            position: sticky;
+            top: 12px;
+            z-index: 1000;
+            background: rgba(30, 32, 36, 0.92);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 50px;
+            padding: 8px 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .toolbar span {
+            color: #f0f0f0;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .toolbar button {
+            background: #facc15;
+            color: #1e293b;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-weight: 600;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.15s;
+        }
+
+        .toolbar button:hover {
+            background: #fde047;
+            transform: scale(1.03);
+        }
+
+        /* Notebook Page Container - Scanned Look */
+        .notebook-page {
+            width: 100%;
+            max-width: 920px;
+            background-color: var(--paper-bg);
+            /* Subtle paper grain & scanned lighting vignette */
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4) 60%, rgba(210, 200, 180, 0.28) 100%),
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 31px,
+                    var(--line-color) 31px,
+                    var(--line-color) 32px
+                );
+            background-position: 0 48px;
+            box-shadow: 
+                0 15px 35px rgba(0,0,0,0.45),
+                inset 25px 0 35px -20px rgba(0,0,0,0.12), /* Spine shadow */
+                inset -4px 0 10px rgba(0,0,0,0.05);
+            border-radius: 4px 12px 12px 4px;
+            margin-bottom: 36px;
+            position: relative;
+            padding: 45px 40px 55px 88px;
+            overflow: hidden;
+            border-left: 6px solid #d4cbb8;
+        }
+
+        /* Double Red Vertical Margin Line */
+        .notebook-page::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 68px;
+            width: 3px;
+            border-left: 1.5px solid var(--margin-line);
+            border-right: 1.5px solid var(--margin-line);
+            pointer-events: none;
+        }
+
+        /* Binder Holes */
+        .binder-hole {
+            position: absolute;
+            left: 22px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #2b2d31;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.8);
+            z-index: 5;
+        }
+        .hole-1 { top: 14%; }
+        .hole-2 { top: 50%; }
+        .hole-3 { top: 86%; }
+
+        /* Page Header & Metadata */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 2px solid var(--margin-line);
+            margin-top: -22px;
+            margin-bottom: 18px;
+            padding-bottom: 4px;
+            font-family: 'Caveat', cursive;
+            color: #64748b;
+            font-size: 1.05rem;
+        }
+
+        .page-num-box {
+            border: 1.5px solid var(--red-marker);
+            color: var(--red-marker);
+            padding: 0 10px;
+            border-radius: 12px 4px 10px 6px;
+            font-weight: 700;
+            transform: rotate(-1.5deg);
+        }
+
+        /* Typography & Pen Styles */
+        .chapter-banner {
+            font-family: 'Caveat', cursive;
+            font-size: 2.35rem;
+            font-weight: 700;
+            color: var(--red-marker);
+            text-align: center;
+            line-height: 1.15;
+            margin-bottom: 16px;
+            padding: 8px 14px;
+            border: 2.5px solid var(--red-marker);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            background: rgba(201, 29, 43, 0.04);
+            transform: rotate(-0.4deg);
+            text-shadow: 0.5px 0.5px 0px rgba(201, 29, 43, 0.25);
+        }
+
+        h2.red-heading {
+            font-family: 'Caveat', cursive;
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: var(--red-marker);
+            margin-top: 22px;
+            margin-bottom: 8px;
+            display: inline-block;
+            position: relative;
+            transform: rotate(-0.3deg);
+            letter-spacing: 0.3px;
+        }
+
+        /* Marker Underline Effect */
+        h2.red-heading::after {
+            content: '';
+            position: absolute;
+            left: -2px;
+            right: -4px;
+            bottom: 2px;
+            height: 4px;
+            background: var(--red-marker);
+            border-radius: 40% 60% 30% 70%;
+            opacity: 0.85;
+            transform: rotate(0.4deg);
+        }
+
+        h3.red-sub {
+            font-family: 'Kalam', cursive;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--red-marker);
+            margin-top: 14px;
+            margin-bottom: 4px;
+            text-decoration: underline wavy rgba(201, 29, 43, 0.55);
+            text-underline-offset: 3px;
+        }
+
+        p, li {
+            font-size: 1.08rem;
+            color: var(--blue-gel);
+            margin-bottom: 6px;
+            letter-spacing: 0.15px;
+        }
+
+        /* Slight natural handwriting imperfections */
+        .wobble-1 { transform: rotate(-0.25deg); }
+        .wobble-2 { transform: rotate(0.2deg); }
+
+        ul.hand-list {
+            list-style: none;
+            padding-left: 18px;
+            margin-bottom: 10px;
+        }
+
+        ul.hand-list li {
+            position: relative;
+            padding-left: 14px;
+            margin-bottom: 5px;
+        }
+
+        ul.hand-list li::before {
+            content: '➤';
+            position: absolute;
+            left: -8px;
+            top: 0;
+            font-size: 0.85rem;
+            color: var(--red-marker);
+        }
+
+        ol.hand-num {
+            padding-left: 24px;
+            margin-bottom: 10px;
+            font-weight: 400;
+        }
+
+        /* Yellow Highlighter */
+        .hl {
+            background: linear-gradient(104deg, rgba(255, 238, 0, 0) 0.9%, rgba(255, 238, 0, 0.85) 2.4%, rgba(255, 238, 0, 0.55) 5.8%, rgba(255, 238, 0, 0.75) 93%, rgba(255, 238, 0, 0.35) 98%, rgba(255, 238, 0, 0) 100%);
+            padding: 0 5px;
+            border-radius: 6px 3px 8px 4px;
+            font-weight: 700;
+            color: var(--blue-gel-dark);
+        }
+
+        /* Rough Hand-drawn Circle / Box around key terms */
+        .rough-circle {
+            border: 2px solid var(--red-marker);
+            border-radius: 52% 48% 45% 55% / 58% 44% 56% 42%;
+            padding: 1px 8px;
+            display: inline-block;
+            font-weight: 700;
+            transform: rotate(-1deg);
+        }
+
+        .formula-box {
+            display: inline-block;
+            margin: 6px 0;
+            padding: 6px 16px;
+            background: rgba(255, 244, 55, 0.35);
+            border: 2px solid var(--red-marker);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            font-weight: 700;
+            color: var(--blue-gel-dark);
+            box-shadow: 2px 2px 0px rgba(201, 29, 43, 0.25);
+        }
+
+        /* Sticky Notes & Topper Callouts */
+        .sticky-tip {
+            background: #fef08a;
+            border-left: 4px solid #eab308;
+            padding: 10px 14px;
+            margin: 12px 0;
+            border-radius: 2px 12px 8px 4px;
+            box-shadow: 3px 4px 10px rgba(0,0,0,0.12);
+            transform: rotate(-0.7deg);
+            position: relative;
+            font-size: 1.02rem;
+        }
+
+        .sticky-mistake {
+            background: #ffe4e6;
+            border-left: 4px solid var(--red-marker);
+            padding: 10px 14px;
+            margin: 12px 0;
+            border-radius: 4px 14px 4px 10px;
+            box-shadow: 3px 4px 10px rgba(0,0,0,0.1);
+            transform: rotate(0.6deg);
+            font-size: 1.02rem;
+        }
+
+        .sticky-trick {
+            background: #e0f2fe;
+            border-left: 4px solid #0284c7;
+            padding: 10px 14px;
+            margin: 12px 0;
+            border-radius: 10px 3px 12px 4px;
+            box-shadow: 3px 4px 10px rgba(0,0,0,0.1);
+            transform: rotate(-0.4deg);
+            font-size: 1.02rem;
+        }
+
+        .badge-tag {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--red-marker);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        /* Two-column layout for Diagrams + Notes */
+        .split-row {
+            display: flex;
+            gap: 18px;
+            align-items: flex-start;
+            margin: 10px 0;
+        }
+
+        .split-text {
+            flex: 1.25;
+        }
+
+        .split-diagram {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1.5px dashed rgba(11, 59, 140, 0.4);
+            border-radius: 14px 6px 12px 8px;
+            padding: 10px;
+            text-align: center;
+            transform: rotate(0.5deg);
+        }
+
+        .diagram-caption {
+            font-family: 'Caveat', cursive;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--red-marker);
+            margin-top: 4px;
+        }
+
+        /* Hand-drawn Tables */
+        table.hand-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 0.98rem;
+            background: rgba(255, 255, 255, 0.45);
+        }
+
+        table.hand-table th {
+            border: 2px solid var(--red-marker);
+            color: var(--red-marker);
+            font-family: 'Caveat', cursive;
+            font-size: 1.25rem;
+            padding: 6px 8px;
+            background: rgba(201, 29, 43, 0.06);
+        }
+
+        table.hand-table td {
+            border: 1.5px solid rgba(11, 59, 140, 0.55);
+            padding: 6px 8px;
+            vertical-align: top;
+        }
+
+        /* Margin Doodles (Left of Red Margin Line) */
+        .margin-doodle {
+            position: absolute;
+            left: 8px;
+            width: 54px;
+            text-align: center;
+            font-family: 'Caveat', cursive;
+            color: var(--red-marker);
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1.1;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* Interactive Self-Assessment Checklist on Final Page */
+        .checklist-box {
+            border: 2px solid var(--blue-gel);
+            border-radius: 16px 6px 14px 8px;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.65);
+            margin-top: 14px;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+            cursor: pointer;
+        }
+
+        .check-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--red-marker);
+            cursor: pointer;
+        }
+
+        .progress-pill {
+            display: inline-block;
+            background: var(--yellow-hl);
+            border: 2px solid var(--red-marker);
+            border-radius: 20px;
+            padding: 2px 14px;
+            font-weight: 700;
+            color: var(--red-marker);
+            margin-left: 10px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .notebook-page {
+                padding: 40px 18px 45px 54px;
+            }
+            .notebook-page::before {
+                left: 42px;
+            }
+            .binder-hole {
+                left: 10px;
+                width: 18px;
+                height: 18px;
+            }
+            .margin-doodle {
+                left: 2px;
+                width: 38px;
+                font-size: 0.72rem;
+            }
+            .split-row {
+                flex-direction: column;
+            }
+            .split-diagram {
+                width: 100%;
+            }
+        }
+
+        /* Print / Export to PDF styling */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .toolbar {
+                display: none !important;
+            }
+            .notebook-page {
+                box-shadow: none;
+                margin: 0;
+                border: none;
+                page-break-after: always;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Floating Revision Toolbar -->
+    <div class="toolbar">
+        <span>📓 Topper's Scanned Revision Notebook (9 Pages)</span>
+        <button onclick="window.print()">🖨️ Print / Save as Scanned PDF</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: INTRO, CONSTRUCTION, SYNCHRONOUS SPEED & BLDC VS PMSM TABLE   -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Cute Margin Doodles -->
+        <div class="margin-doodle" style="top: 110px;">
+            <svg width="42" height="42" viewBox="0 0 50 50">
+                <polygon points="25,3 31,18 47,18 34,28 39,44 25,34 11,44 16,28 3,18 19,18" fill="#fef08a" stroke="#c91d2b" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>
+            <div>VVIP!</div>
+        </div>
+        <div class="margin-doodle" style="top: 520px;">
+            <svg width="42" height="42" viewBox="0 0 50 50">
+                <circle cx="25" cy="25" r="18" fill="none" stroke="#0b3b8c" stroke-width="2" stroke-dasharray="4 2"/>
+                <text x="15" y="30" fill="#c91d2b" font-size="16" font-weight="bold">N S</text>
+            </svg>
+            <div>PM Rotor</div>
+        </div>
+
+        <div class="page-header">
+            <span>Subject: Electric Drives & Motor Control</span>
+            <span>Date: 21/12/2026</span>
+            <span class="page-num-box">Page 01</span>
+        </div>
+
+        <div class="chapter-banner">
+            BLDC vs PMSM Motors, Back EMF & Field-Oriented Control (FOC)
+        </div>
+
+        <h2 class="red-heading">1. Introduction: Actual Difference (BLDC vs PMSM)</h2>
+        <div class="split-row">
+            <div class="split-text">
+                <ul class="hand-list wobble-1">
+                    <li>Both BLDC and PMSM are <span class="hl">permanent magnet synchronous motors</span>.</li>
+                    <li>Both have a stationary <span class="rough-circle">stator</span> (3-phase windings) and rotating <span class="rough-circle">rotor</span> (permanent magnets).</li>
+                    <li>Traditional distinction is based on the <span class="hl">shape of Back EMF</span>:
+                        <ul class="hand-list" style="margin-top:4px;">
+                            <li><strong>BLDC motor:</strong> Trapezoidal Back EMF + six-step, block-shaped current.</li>
+                            <li><strong>PMSM motor:</strong> Sinusoidal Back EMF + sinusoidal current.</li>
+                        </ul>
+                    </li>
+                    <li><strong>Crucial Fact:</strong> Names are conventions, NOT strict rules! A BLDC-labelled motor can run using FOC, and a PMSM-labelled motor can use other control methods.</li>
+                </ul>
+            </div>
+            <div class="split-diagram">
+                <!-- Hand-drawn Motor Cross Section SVG -->
+                <svg width="100%" height="150" viewBox="0 0 240 160">
+                    <!-- Stator Outer -->
+                    <circle cx="120" cy="80" r="68" fill="none" stroke="#0b3b8c" stroke-width="2.5"/>
+                    <circle cx="120" cy="80" r="50" fill="none" stroke="#0b3b8c" stroke-width="1.8" stroke-dasharray="6 3"/>
+                    <!-- 3-Phase Windings -->
+                    <circle cx="120" cy="21" r="7" fill="#fee2e2" stroke="#c91d2b" stroke-width="2"/>
+                    <text x="116" y="25" font-size="11" fill="#c91d2b" font-weight="bold">A</text>
+                    <circle cx="69" cy="110" r="7" fill="#fee2e2" stroke="#c91d2b" stroke-width="2"/>
+                    <text x="65" y="114" font-size="11" fill="#c91d2b" font-weight="bold">B</text>
+                    <circle cx="171" cy="110" r="7" fill="#fee2e2" stroke="#c91d2b" stroke-width="2"/>
+                    <text x="167" y="114" font-size="11" fill="#c91d2b" font-weight="bold">C</text>
+                    <!-- Rotor -->
+                    <circle cx="120" cy="80" r="34" fill="#fef9c3" stroke="#0b3b8c" stroke-width="2.2"/>
+                    <path d="M 86 80 L 154 80" stroke="#0b3b8c" stroke-width="2"/>
+                    <text x="113" y="68" font-size="14" fill="#c91d2b" font-weight="bold">N</text>
+                    <text x="114" y="102" font-size="14" fill="#0b3b8c" font-weight="bold">S</text>
+                    <!-- Shaft & Rotation Arrow -->
+                    <circle cx="120" cy="80" r="7" fill="#0b3b8c"/>
+                    <path d="M 155 45 A 45 45 0 0 1 168 78" fill="none" stroke="#c91d2b" stroke-width="2" marker-end="url(#arrow)"/>
+                    <text x="172" y="55" font-size="11" fill="#c91d2b" font-weight="bold">ω_m</text>
+                </svg>
+                <div class="diagram-caption">Fig 1: 3-Phase PM Synchronous Motor</div>
+            </div>
+        </div>
+
+        <div class="sticky-tip">
+            <span class="badge-tag">📌 Central Idea:</span>
+            <strong>Magnets + Winding design</strong> determine Back EMF waveform. <strong>Controller</strong> determines current waveform. Together they govern <span class="hl">torque, torque ripple, losses & noise</span>!
+        </div>
+
+        <h2 class="red-heading">2. Basic Construction of 3-Phase PM Motor</h2>
+        <ul class="hand-list wobble-2">
+            <li><strong style="color:var(--red-marker);">2.1 Stator (Stationary):</strong> Contains laminated iron core, 3-phase windings, slots holding windings, and electrical connections for phases A, B, C. Produces a <span class="hl">rotating magnetic field</span> when fed with 3-phase currents.</li>
+            <li><strong style="color:var(--red-marker);">2.2 Rotor (Rotating):</strong> Contains permanent magnets. Under synchronous operation, rotor magnets interact with and follow the stator's rotating field.</li>
+            <li><strong style="color:var(--red-marker);">2.3 Why Synchronous?</strong> Rotor rotates at the exact synchronous speed $n_s$ of the stator magnetic field:</li>
+        </ul>
+
+        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin: 6px 0;">
+            <div class="formula-box">
+                $n_s = \frac{60 f_e}{p}$ &nbsp; (RPM)
+            </div>
+            <div style="font-size:0.98rem;">
+                • $n_s$ = synchronous mechanical speed (RPM)<br>
+                • $f_e$ = electrical frequency (Hz), &nbsp; $p$ = pole pairs<br>
+                • <em>Ex:</em> $p=2, f_e=100\text{ Hz} \Rightarrow n_s = \frac{60\times 100}{2} = \mathbf{3000\text{ RPM}}$
+            </div>
+        </div>
+
+        <p><strong>Important Angle Relation:</strong> Electrical angle ($\theta_e$) & mechanical angle ($\theta_m$) differ by pole pairs $p$: &nbsp;
+            <span class="formula-box" style="padding:2px 12px;">$\theta_e = p\,\theta_m$</span>
+        </p>
+
+        <h2 class="red-heading">3. BLDC vs PMSM: Back EMF Key Distinction</h2>
+        <table class="hand-table">
+            <thead>
+                <tr>
+                    <th>Parameter</th>
+                    <th>Traditional BLDC</th>
+                    <th>Traditional PMSM</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Back EMF</strong></td>
+                    <td><span class="hl">Trapezoidal</span></td>
+                    <td><span class="hl">Sinusoidal</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Typical Current</strong></td>
+                    <td>Block-shaped (120°)</td>
+                    <td>Sinusoidal</td>
+                </tr>
+                <tr>
+                    <td><strong>Typical Drive</strong></td>
+                    <td>Six-step commutation</td>
+                    <td>Sinusoidal drive / FOC</td>
+                </tr>
+                <tr>
+                    <td><strong>Torque Production</strong></td>
+                    <td>Current & EMF matching</td>
+                    <td>Current & EMF matching</td>
+                </tr>
+                <tr>
+                    <td><strong>Rotor / Stator / Sync</strong></td>
+                    <td>PM Rotor / 3-ph Stator / Yes</td>
+                    <td>PM Rotor / 3-ph Stator / Yes</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="sticky-mistake">
+            <span class="badge-tag">⚠️ Common Mistake:</span>
+            Never trust the label printed on a motor! A motor labelled "BLDC" may actually have sinusoidal Back EMF. Always measure it or check a reliable datasheet.
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: BACK EMF LAWS, TRAPEZOIDAL & SINUSOIDAL WAVEFORM GENERATION   -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodles -->
+        <div class="margin-doodle" style="top: 130px;">
+            <svg width="44" height="44" viewBox="0 0 50 50">
+                <path d="M25 6 C15 6 10 14 10 22 C10 28 15 32 17 36 L33 36 C35 32 40 28 40 22 C40 14 35 6 25 6 Z" fill="#fef08a" stroke="#c91d2b" stroke-width="2"/>
+                <line x1="18" y1="40" x2="32" y2="40" stroke="#0b3b8c" stroke-width="2.5"/>
+                <line x1="20" y1="44" x2="30" y2="44" stroke="#0b3b8c" stroke-width="2.5"/>
+            </svg>
+            <div>Core Law!</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Back EMF Physics & Waveforms</span>
+            <span>Chapter: 04 – 06</span>
+            <span class="page-num-box">Page 02</span>
+        </div>
+
+        <h2 class="red-heading">4. What Is Back EMF?</h2>
+        <ul class="hand-list">
+            <li><strong style="color:var(--red-marker);">4.1 Definition:</strong> Voltage generated in a stator winding when the rotor's magnetic field moves relative to it (motor acts like a generator when spun externally).</li>
+            <li><strong style="color:var(--red-marker);">4.2 Why "Back" EMF?</strong> Induced voltage <span class="hl">opposes the applied voltage</span> driving the motor (Lenz's Law). Governs current drawn & enables sensorless rotor position estimation.</li>
+            <li><strong style="color:var(--red-marker);">4.3 Faraday's Law of Electromagnetic Induction:</strong></li>
+        </ul>
+
+        <div class="split-row">
+            <div class="split-text">
+                <div class="formula-box">
+                    $e = -\frac{d\lambda}{dt} = -\omega_e \frac{d\lambda}{d\theta_e}$
+                </div>
+                <ul class="hand-list" style="margin-top:6px;">
+                    <li>$e$ = induced EMF (Volts), $\lambda = N\Phi$ = flux linkage (Wb-turns).</li>
+                    <li>$\omega_e = \frac{d\theta_e}{dt}$ = electrical angular speed (rad/s).</li>
+                    <li><strong>4.4 Slope Rule:</strong> Back EMF depends on the <span class="hl">slope of flux linkage</span> ($\frac{d\lambda}{d\theta_e}$), NOT its magnitude!</li>
+                    <li>If $\lambda = \lambda_{max}\sin\theta_e \implies e = -\omega_e\lambda_{max}\cos\theta_e$:
+                        <br>• At $\lambda$ peak $\rightarrow$ slope = $0 \implies e = 0$.
+                        <br>• At $\lambda$ zero crossing $\rightarrow$ slope = max $\implies e = \pm\text{peak}$.
+                    </li>
+                </ul>
+            </div>
+            <div class="split-diagram">
+                <!-- Flux vs Back EMF Phase Shift Sketch -->
+                <svg width="100%" height="145" viewBox="0 0 240 145">
+                    <line x1="15" y1="72" x2="225" y2="72" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <line x1="25" y1="15" x2="25" y2="130" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <!-- Flux sine wave -->
+                    <path d="M 25 72 Q 65 15, 105 72 T 185 72" fill="none" stroke="#0b3b8c" stroke-width="2.2"/>
+                    <text x="58" y="25" font-size="11" fill="#0b3b8c" font-weight="bold">λ (Flux)</text>
+                    <!-- EMF -cos wave -->
+                    <path d="M 25 118 Q 45 118, 65 72 T 145 72 T 215 105" fill="none" stroke="#c91d2b" stroke-width="2.2" stroke-dasharray="5 3"/>
+                    <text x="128" y="25" font-size="11" fill="#c91d2b" font-weight="bold">e (Back EMF)</text>
+                    <circle cx="65" cy="36" r="3" fill="#0b3b8c"/>
+                    <circle cx="65" cy="72" r="3.5" fill="#c91d2b"/>
+                    <text x="48" y="138" font-size="10" fill="#4a4a4a">Slope=0 ⇒ e=0 (90° shift)</text>
+                </svg>
+                <div class="diagram-caption">Fig 2: Slope of λ gives Back EMF</div>
+            </div>
+        </div>
+
+        <h2 class="red-heading">5. How Trapezoidal Back EMF Is Produced</h2>
+        <div class="split-row">
+            <div class="split-text">
+                <ul class="hand-list">
+                    <li><strong>5.1 Ideal Magnet Field:</strong> Constant magnetic field over each pole ($180^\circ$ elec per pole; $360^\circ$ elec = 1 N + 1 S pole).</li>
+                    <li><strong>5.2 Single Coil ($180^\circ$ span):</strong> One side under N-pole, other under S-pole $\rightarrow$ induced voltages add around coil $\rightarrow$ produces a <span class="hl">square-wave</span> voltage.</li>
+                    <li><strong>5.3 Multiple Coils (6 bands of $60^\circ$):</strong> Distributed coils switch polarity at shifted angles. Summing them forms a <span class="rough-circle">Trapezoid</span>!</li>
+                    <li><strong>5.4 Ideal Angles:</strong> $0^\circ \to 0$; $15^\circ \to 0.5E$; <span class="hl">$30^\circ\text{–}150^\circ \to 120^\circ$ flat top</span>; $180^\circ \to 0$; $210^\circ\text{–}330^\circ \to 120^\circ$ negative flat top.</li>
+                </ul>
+            </div>
+            <div class="split-diagram">
+                <!-- Trapezoidal Waveform Sketch -->
+                <svg width="100%" height="145" viewBox="0 0 240 145">
+                    <line x1="15" y1="72" x2="225" y2="72" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <line x1="25" y1="15" x2="25" y2="130" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <!-- Trapezoid -->
+                    <polyline points="25,72 45,30 105,30 125,72 145,114 205,114 220,72" fill="none" stroke="#c91d2b" stroke-width="2.6"/>
+                    <line x1="45" y1="30" x2="45" y2="72" stroke="#0b3b8c" stroke-dasharray="3 3"/>
+                    <line x1="105" y1="30" x2="105" y2="72" stroke="#0b3b8c" stroke-dasharray="3 3"/>
+                    <text x="54" y="23" font-size="11" fill="#0b3b8c" font-weight="bold">120° Flat</text>
+                    <text x="38" y="84" font-size="9" fill="#0b3b8c">30°</text>
+                    <text x="98" y="84" font-size="9" fill="#0b3b8c">150°</text>
+                    <text x="120" y="65" font-size="9" fill="#0b3b8c">180°</text>
+                </svg>
+                <div class="diagram-caption">Fig 3: Ideal 120° Flat-Top Trapezoid</div>
+            </div>
+        </div>
+
+        <h2 class="red-heading">6. How Sinusoidal Back EMF Is Produced</h2>
+        <ul class="hand-list">
+            <li>Keep the same winding arrangement, but vary the <span class="hl">air-gap magnetic field smoothly</span> with rotor position ($\lambda = \lambda_{max}\sin\theta_e \implies e = -\omega_e\lambda_{max}\cos\theta_e$).</li>
+            <li>Sum of phase-shifted sinusoidal coil voltages remains purely sinusoidal.</li>
+            <li><strong>6.1 Magnet Shaping (Xia & Zhu):</strong> Making magnet edges thinner increases air gap near edges $\rightarrow$ weakens edge field $\rightarrow$ smooths flux linkage into a <span class="hl">sine wave</span>!</li>
+        </ul>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3: COIL PITCH, NON-IDEAL REALITY & PHASE VS LINE-TO-LINE VOLTAGE -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodle -->
+        <div class="margin-doodle" style="top: 470px;">
+            <svg width="46" height="46" viewBox="0 0 50 50">
+                <circle cx="25" cy="25" r="19" fill="#ffe4e6" stroke="#c91d2b" stroke-width="2"/>
+                <text x="20" y="33" fill="#c91d2b" font-size="24" font-weight="bold">!</text>
+            </svg>
+            <div>Exam Trap!</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Winding Pitch, Real Effects & Line Voltage</span>
+            <span>Chapter: 07 – 09</span>
+            <span class="page-num-box">Page 03</span>
+        </div>
+
+        <h2 class="red-heading">7. Coil Pitch & Its Effect on Back EMF</h2>
+        <ul class="hand-list">
+            <li><strong>7.1 Coil Pitch:</strong> Angular distance between the two sides of a coil. <span class="hl">Full-pitch = $180^\circ$ electrical</span>.</li>
+            <li><strong>7.2 Full-Pitch ($180^\circ$):</strong> Both coil sides lie under opposite poles $\rightarrow$ induced voltages add fully $\rightarrow$ wide flat top.</li>
+            <li><strong>7.3 Short-Pitch ($<180^\circ$):</strong> One side crosses pole boundary earlier $\rightarrow$ both sides momentarily under same pole $\rightarrow$ voltages partially cancel $\rightarrow$ <span class="hl">narrows flat top & widens transitions</span>.</li>
+            <li><strong>7.4 Benefit (Chen & Nilson prototypes):</strong> Short-pitching suppresses <span class="rough-circle">harmonics</span> $\rightarrow$ reduces torque ripple, current distortion, losses & acoustic noise.</li>
+        </ul>
+
+        <h2 class="red-heading">8. Why Real Back EMF Is Never Ideal</h2>
+        <ul class="hand-list">
+            <li><strong>8.1 Gradual Field Reversal:</strong> Real field doesn't flip instantaneously between N & S $\rightarrow$ rounds off sharp trapezoid corners.</li>
+            <li><strong>8.2 Stator Slots & Distribution:</strong> Coils sit in discrete slots $\rightarrow$ creates small steps/ripples as magnets pass.</li>
+            <li><strong>8.3 Skewing:</strong> Tilting rotor magnets or stator slots axially $\rightarrow$ smooths slotting ripples & reduces torque ripple.</li>
+            <li><strong>8.4 Slot Opening Effects:</strong> Air-gap permeance variations add ripples on the flat top.</li>
+            <li><strong>8.5 Experimental Proof (Lu, Zhang & Chu @ 1,300 RPM):</strong> Measured BLDC waveform deviates from ideal $120^\circ$ flat top $\rightarrow$ always verify with tests/FEM!</li>
+        </ul>
+
+        <h2 class="red-heading">9. Phase Voltage vs Line-to-Line Voltage (CRITICAL!)</h2>
+        <div class="split-row">
+            <div class="split-text">
+                <ul class="hand-list">
+                    <li><strong>9.1 Star (Y) Phase Voltage:</strong> Measured wrt neutral $N$: $V_{AN} = V_A - V_N$. (Neutral is usually hidden inside motor).</li>
+                    <li><strong>9.2 Line-to-Line Voltage:</strong> Measured between two terminals: <span class="formula-box" style="padding:2px 10px;">$V_{AB} = V_A - V_B$</span></li>
+                    <li><strong>9.3 Waveform Shape Changes!</strong> Subtracting $120^\circ$-shifted trapezoidal $V_B$ from $V_A$ shrinks the <span class="hl">$120^\circ$ flat top into a $60^\circ$ flat top</span> (looks more sinusoidal!).</li>
+                    <li><strong>9.4 Third Harmonic Cancellation:</strong>
+                        <br>Fundamental shift = $120^\circ \implies 3^\text{rd}$ harmonic shift = $3 \times 120^\circ = \mathbf{360^\circ}$ (in phase!).
+                        <br>In $V_{AB} = V_A - V_B$, common <span class="hl">3rd harmonics cancel out completely!</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="split-diagram">
+                <!-- Star Connection & Harmonic Cancellation SVG -->
+                <svg width="100%" height="155" viewBox="0 0 240 155">
+                    <!-- Star Y -->
+                    <line x1="70" y1="75" x2="70" y2="20" stroke="#0b3b8c" stroke-width="2.5"/>
+                    <line x1="70" y1="75" x2="25" y2="115" stroke="#0b3b8c" stroke-width="2.5"/>
+                    <line x1="70" y1="75" x2="115" y2="115" stroke="#0b3b8c" stroke-width="2.5"/>
+                    <circle cx="70" cy="75" r="4" fill="#c91d2b"/>
+                    <text x="76" y="75" font-size="11" fill="#c91d2b" font-weight="bold">N (Hidden)</text>
+                    <text x="64" y="15" font-size="12" fill="#0b3b8c" font-weight="bold">A</text>
+                    <text x="12" y="122" font-size="12" fill="#0b3b8c" font-weight="bold">B</text>
+                    <text x="118" y="122" font-size="12" fill="#0b3b8c" font-weight="bold">C</text>
+                    <!-- Formula Box -->
+                    <rect x="132" y="25" width="100" height="95" rx="8" fill="#fef9c3" stroke="#c91d2b" stroke-width="1.5"/>
+                    <text x="140" y="46" font-size="11" fill="#0b3b8c" font-weight="bold">V_AB = V_A - V_B</text>
+                    <text x="140" y="68" font-size="10" fill="#c91d2b">• Flat: 120° → 60°</text>
+                    <text x="140" y="88" font-size="10" fill="#0b3b8c">• 3×120° = 360°</text>
+                    <text x="140" y="106" font-size="10" fill="#c91d2b" font-weight="bold">• 3rd Harm. = 0!</text>
+                </svg>
+                <div class="diagram-caption">Fig 4: Y-Winding & Line Subtraction</div>
+            </div>
+        </div>
+
+        <div class="sticky-tip">
+            <span class="badge-tag">🎓 Exam Tip:</span>
+            A sinusoidal-looking <strong>line-to-line</strong> voltage does NOT prove each phase is sinusoidal! Always check whether a datasheet specifies <em>phase-to-neutral</em> or <em>line-to-line</em> Back EMF.
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 4: OPEN-CIRCUIT VS DRIVEN VOLTAGE & 4 DRIVE COMBINATIONS         -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodle -->
+        <div class="margin-doodle" style="top: 320px;">
+            <svg width="44" height="44" viewBox="0 0 50 50">
+                <path d="M5 25 L15 25 L20 12 L28 38 L34 25 L45 25" fill="none" stroke="#c91d2b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div>6-Step!</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Terminal Voltage & Drive Combinations</span>
+            <span>Chapter: 10 – 14</span>
+            <span class="page-num-box">Page 04</span>
+        </div>
+
+        <h2 class="red-heading">10. Open-Circuit Back EMF vs Driven Voltage</h2>
+        <ul class="hand-list">
+            <li><strong>10.1 Open-Circuit Test:</strong> Disconnect inverter $\rightarrow$ spin shaft with prime mover $\rightarrow$ keep terminals open ($i=0$) $\rightarrow$ measure voltage & RPM.</li>
+            <li><strong>10.2 Inverter-Driven Terminal Voltage:</strong> Includes resistance drop, inductance drop, and PWM switching:
+                <div class="formula-box" style="margin-left:10px;">$v = R i + L \frac{di}{dt} + e$</div>
+            </li>
+            <li><strong>Measurement Rule:</strong> Know whether scope shows phase voltage, line voltage, phase current, or open-circuit Back EMF!</li>
+        </ul>
+
+        <h2 class="red-heading">11. Six-Step Commutation + Trapezoidal Back EMF</h2>
+        <ul class="hand-list">
+            <li><strong>11.1 Principle:</strong> Current enters one phase, exits another, and 3rd phase floats. Switching state updates every <span class="hl">$60^\circ$ electrical</span> (6 states/cycle).</li>
+            <li><strong>11.2 Ideal Power & Torque:</strong> During one $60^\circ$ step ($e_A = +E, i_A = +I$; $e_B = -E, i_B = -I$; $i_C = 0$):
+                <br>$P = e_A i_A + e_B i_B + e_C i_C = EI + (-E)(-I) + 0 = \mathbf{2EI}$ (Constant!).
+                <br>Since $P = T\omega_m \implies$ <span class="formula-box" style="padding:2px 10px;">$T = \frac{P}{\omega_m} = \text{Constant}$</span>
+            </li>
+            <li><strong>11.4 Real Commutation Torque Ripple:</strong> Winding inductance ($v_L = L\frac{di}{dt}$) prevents instantaneous current switching $\rightarrow$ causes <span class="rough-circle">Commutation Torque Ripple</span>, vibration, speed fluctuation & acoustic noise.</li>
+        </ul>
+
+        <h2 class="red-heading">12, 13 & 14. Comparing EMF + Current Combinations</h2>
+        <table class="hand-table">
+            <thead>
+                <tr>
+                    <th>Case</th>
+                    <th>Back EMF</th>
+                    <th>Current</th>
+                    <th>Torque & Power Behavior</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Ch 11</strong></td>
+                    <td>Trapezoidal</td>
+                    <td>Block (120°)</td>
+                    <td>Ideal constant torque ($P=2EI$); real has commutation ripple ($L\frac{di}{dt}$).</td>
+                </tr>
+                <tr>
+                    <td><strong>Ch 12</strong></td>
+                    <td>Sinusoidal</td>
+                    <td>Block (120°)</td>
+                    <td><span class="hl">Torque ripple!</span> Constant current × varying sine EMF = varying power.</td>
+                </tr>
+                <tr>
+                    <td><strong>Ch 13</strong></td>
+                    <td>Sinusoidal</td>
+                    <td>Sinusoidal</td>
+                    <td><span class="hl">Smooth, constant torque!</span> $\sin^2\theta + \sin^2(\theta-120^\circ) + \sin^2(\theta+120^\circ) = \mathbf{\frac{3}{2}}$.</td>
+                </tr>
+                <tr>
+                    <td><strong>Ch 14</strong></td>
+                    <td>Trapezoidal</td>
+                    <td>Sinusoidal</td>
+                    <td>Positive avg torque + <span class="hl">6×/cycle ripple</span> (from trapezoid harmonics). Current shaping can cancel it.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="sticky-trick">
+            <span class="badge-tag">🧠 Memory Trick:</span>
+            <strong>"Like waveforms love each other!"</strong><br>
+            • Trap EMF + Trap (Block) Current = Smooth Torque.<br>
+            • Sine EMF + Sine Current = Smooth Torque ($\sum \sin^2 = 3/2$).<br>
+            • Mismatched pairs (Sine+Block or Trap+Sine) = Torque Ripple!
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 5: FIELD-ORIENTED CONTROL (FOC) & CLARKE/PARK TRANSFORMS         -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodle -->
+        <div class="margin-doodle" style="top: 160px;">
+            <svg width="46" height="46" viewBox="0 0 50 50">
+                <line x1="10" y1="40" x2="40" y2="40" stroke="#0b3b8c" stroke-width="2"/>
+                <line x1="10" y1="40" x2="10" y2="10" stroke="#0b3b8c" stroke-width="2"/>
+                <line x1="10" y1="40" x2="35" y2="15" stroke="#c91d2b" stroke-width="2.5"/>
+                <text x="34" y="14" fill="#c91d2b" font-size="11" font-weight="bold">q</text>
+                <text x="41" y="43" fill="#0b3b8c" font-size="11" font-weight="bold">d</text>
+            </svg>
+            <div>d-q Frame</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Field-Oriented Control (FOC)</span>
+            <span>Chapter: 15</span>
+            <span class="page-num-box">Page 05</span>
+        </div>
+
+        <h2 class="red-heading">15. Field-Oriented Control (FOC)</h2>
+        <ul class="hand-list">
+            <li><strong>15.1 What is FOC?</strong> Vector control method transforming time-varying 3-phase AC currents ($I_A, I_B, I_C$) into two DC-like components in a <span class="hl">rotor-oriented rotating D-Q frame</span>:
+                <br>• <strong>$I_d$ (Direct axis):</strong> Aligned with rotor magnetic field (flux control).
+                <br>• <strong>$I_q$ (Quadrature axis):</strong> Perpendicular ($90^\circ$) to rotor field $\rightarrow$ <span class="hl">produces torque</span>!
+            </li>
+        </ul>
+
+        <div class="split-row">
+            <div class="split-text">
+                <h3 class="red-sub">15.3 Clarke Transformation ($ABC \rightarrow \alpha\beta$)</h3>
+                <p>Converts 3-phase stationary currents to 2-axis stationary ($\alpha, \beta$) frame (assuming $I_A + I_B + I_C = 0$):</p>
+                <div class="formula-box">
+                    $I_\alpha = I_A$, &nbsp;&nbsp; $I_\beta = \frac{I_A + 2I_B}{\sqrt{3}}$
+                </div>
+
+                <h3 class="red-sub">15.4 Park Transformation ($\alpha\beta \rightarrow dq$)</h3>
+                <p>Rotates stationary $\alpha\beta$ frame by rotor electrical angle $\theta_e$:</p>
+                <div class="formula-box">
+                    $I_d = I_\alpha\cos\theta_e + I_\beta\sin\theta_e$<br>
+                    $I_q = -I_\alpha\sin\theta_e + I_\beta\cos\theta_e$
+                </div>
+            </div>
+
+            <div class="split-diagram">
+                <!-- Clarke & Park Axis Sketch -->
+                <svg width="100%" height="185" viewBox="0 0 240 185">
+                    <!-- Alpha-Beta Axes -->
+                    <line x1="120" y1="165" x2="120" y2="15" stroke="#0b3b8c" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <line x1="25" y1="95" x2="220" y2="95" stroke="#0b3b8c" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <text x="210" y="90" font-size="12" fill="#0b3b8c" font-weight="bold">α</text>
+                    <text x="125" y="22" font-size="12" fill="#0b3b8c" font-weight="bold">β</text>
+                    <!-- Rotating d-q Axes -->
+                    <line x1="120" y1="95" x2="195" y2="50" stroke="#c91d2b" stroke-width="2.5"/>
+                    <line x1="120" y1="95" x2="75" y2="20" stroke="#c91d2b" stroke-width="2.5"/>
+                    <text x="198" y="48" font-size="13" fill="#c91d2b" font-weight="bold">d (Flux)</text>
+                    <text x="38" y="22" font-size="13" fill="#c91d2b" font-weight="bold">q (Torque)</text>
+                    <!-- Angle theta_e -->
+                    <path d="M 155 95 A 35 35 0 0 0 148 77" fill="none" stroke="#c91d2b" stroke-width="2"/>
+                    <text x="160" y="86" font-size="12" fill="#c91d2b" font-weight="bold">θ_e</text>
+                    <text x="45" y="178" font-size="10" fill="#4a4a4a">θ_e alignment is mandatory!</text>
+                </svg>
+                <div class="diagram-caption">Fig 5: Stationary (α,β) vs Rotating (d,q)</div>
+            </div>
+        </div>
+
+        <h3 class="red-sub">15.5 FOC Electromagnetic Torque Equation</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+            <div class="formula-box">
+                $T_e = \frac{3}{2} p \left[\lambda_m I_q + (L_d - L_q)I_d I_q\right]$
+            </div>
+            <div>
+                For Surface-Mounted PMSM ($L_d \approx L_q$):<br>
+                <span class="formula-box" style="padding:3px 12px;">$T_e = \frac{3}{2} p \lambda_m I_q$</span> $\implies T_e \propto I_q$!
+            </div>
+        </div>
+
+        <h3 class="red-sub">15.6 Step-by-Step FOC Control Loop</h3>
+        <ol class="hand-num" style="font-size:1.02rem;">
+            <li>Measure 3-phase currents ($I_A, I_B, I_C$) $\rightarrow$ Apply <strong>Clarke Transform</strong> ($I_\alpha, I_\beta$).</li>
+            <li>Get rotor angle $\theta_e$ $\rightarrow$ Apply <strong>Park Transform</strong> ($I_d, I_q$).</li>
+            <li>Compare $I_d, I_q$ with references ($I_{d,ref}=0$, $I_{q,ref}$) $\rightarrow$ Feed errors to <strong>PI Controllers</strong> $\rightarrow$ Generate $V_d, V_q$.</li>
+            <li>Apply <strong>Inverse Park</strong> ($V_\alpha, V_\beta$) $\rightarrow$ Generate <strong>SVPWM / PWM</strong> signals to drive 3-phase inverter.</li>
+        </ol>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 6: SENSORED VS SENSORLESS FOC & FAILED STARTUP CASE STUDY        -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodle -->
+        <div class="margin-doodle" style="top: 390px;">
+            <svg width="44" height="44" viewBox="0 0 50 50">
+                <circle cx="25" cy="25" r="18" fill="none" stroke="#c91d2b" stroke-width="2.5"/>
+                <line x1="15" y1="15" x2="35" y2="35" stroke="#c91d2b" stroke-width="2.5"/>
+                <line x1="35" y1="15" x2="15" y2="35" stroke="#c91d2b" stroke-width="2.5"/>
+            </svg>
+            <div>Stall!</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Sensorless FOC & Failed Startup Analysis</span>
+            <span>Chapter: 16 – 18</span>
+            <span class="page-num-box">Page 06</span>
+        </div>
+
+        <h2 class="red-heading">16. Sensor-Based vs Sensorless FOC</h2>
+        <ul class="hand-list">
+            <li><strong>16.1 Sensor-Based FOC:</strong> Measures rotor angle directly via Hall-effect sensors, incremental/absolute encoders, or resolvers. Works down to 0 RPM.</li>
+            <li><strong>16.2 Sensorless FOC:</strong> Estimates rotor angle $\theta_e$ mathematically using phase currents, terminal voltages, Back EMF, $R$, and $L$.</li>
+            <li><strong>16.3 The Zero-Speed Problem:</strong>
+                <div class="formula-box" style="padding:2px 12px; margin-left:8px;">$E \propto \omega \implies \text{As } \omega \to 0,\; E \to 0$</div>
+                At standstill/very low speed, Back EMF is nearly zero $\rightarrow$ estimator has no position signal! Requires open-loop startup alignment & ramp before closing sensorless loop.
+            </li>
+        </ul>
+
+        <h2 class="red-heading">17. Case Study: Understanding Failed Motor Startup</h2>
+        <div class="sticky-mistake">
+            <span class="badge-tag">🔍 Observation:</span>
+            A motor shaft was <strong>completely stationary ($\omega_m = 0$)</strong>, yet a current probe showed a clean <strong>sinusoidal phase current</strong>! Why?
+        </div>
+        <ul class="hand-list">
+            <li><strong>17.1 What Happened?</strong> Controller injected open-loop sinusoidal current at a fixed frequency, but rotor failed to lock onto the rotating field and stalled before switching to closed-loop angle estimation.</li>
+            <li><strong>17.2 Why Was Current Sinusoidal?</strong> Because the <em>inverter forced sinusoidal current</em> into the stator! Meanwhile, because $\omega_m = 0$, <span class="hl">$E = 0$ at standstill</span>.</li>
+            <li><strong>17.3 Golden Rule:</strong> Current waveform $\neq$ Back EMF waveform! A sinusoidal current probe trace NEVER proves a motor has sinusoidal Back EMF.</li>
+        </ul>
+
+        <h2 class="red-heading">18. Summary of 4 Drive Combinations & Selection</h2>
+        <ul class="hand-list">
+            <li>Motor label alone does NOT dictate control strategy. Real performance depends on 7 factors:
+                <br><strong>(1)</strong> Back EMF shape, <strong>(2)</strong> Current waveform, <strong>(3)</strong> Rotor position info, <strong>(4)</strong> Current-to-EMF phase alignment, <strong>(5)</strong> Winding $R$ & $L$, <strong>(6)</strong> Commutation/PWM switching, <strong>(7)</strong> Control algorithm.
+            </li>
+        </ul>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 7: MOTOR SELECTION CHECKLIST, COMPLETE COMPARISON & FORMULAS     -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodle -->
+        <div class="margin-doodle" style="top: 500px;">
+            <svg width="46" height="46" viewBox="0 0 50 50">
+                <rect x="8" y="8" width="34" height="34" rx="6" fill="#fef08a" stroke="#c91d2b" stroke-width="2"/>
+                <text x="14" y="31" fill="#0b3b8c" font-size="16" font-weight="bold">Σ =</text>
+            </svg>
+            <div>Formula Sheet!</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Motor Selection, Comparison & Formula Sheet</span>
+            <span>Chapter: 19 – 21</span>
+            <span class="page-num-box">Page 07</span>
+        </div>
+
+        <h2 class="red-heading">19. Motor Selection Checklist (Before Buying)</h2>
+        <ul class="hand-list">
+            <li><strong>19.1 Back EMF Waveform:</strong> Check measured/simulated waveform on datasheet (don't trust product name).</li>
+            <li><strong>19.2 Phase vs Line-to-Line:</strong> Verify reference terminals ($V_{AN}$ vs $V_{AB}$).</li>
+            <li><strong>19.3 Peak vs RMS:</strong> For sine wave: <span class="hl">$V_{RMS} = V_{peak}/\sqrt{2}$</span>, $V_{pp} = 2V_{peak}$. (Trapezoids need waveform integration!).</li>
+            <li><strong>19.4 Rated Speed:</strong> Back EMF constant needs RPM reference ($E \propto \omega_m$).</li>
+            <li><strong>19.5 Position Sensing:</strong> Hall sensors vs Encoder vs Resolver vs Sensorless.</li>
+            <li><strong>19.6 RMS Current & Copper Loss:</strong> Compare drives at equal torque, speed, temp & $V_{DC}$. Equal peak currents do NOT mean equal heating!
+                <span class="formula-box" style="padding:2px 10px;">$I_{RMS} = \sqrt{\frac{1}{T}\int_0^T i^2(t)\,dt}$, &nbsp; $P_{Cu} = I_{RMS}^2 R$</span>
+            </li>
+        </ul>
+
+        <h2 class="red-heading">20. Complete Comparison: BLDC vs PMSM vs FOC</h2>
+        <table class="hand-table">
+            <thead>
+                <tr>
+                    <th>Feature</th>
+                    <th>Traditional BLDC</th>
+                    <th>Traditional PMSM</th>
+                    <th>FOC-Controlled Motor</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Construction</strong></td>
+                    <td>PM Rotor, 3-ph Stator</td>
+                    <td>PM Rotor, 3-ph Stator</td>
+                    <td>Either BLDC or PMSM motor</td>
+                </tr>
+                <tr>
+                    <td><strong>Back EMF / Current</strong></td>
+                    <td>Trapezoidal / Block</td>
+                    <td>Sinusoidal / Sinusoidal</td>
+                    <td>Any EMF / D-Q controlled</td>
+                </tr>
+                <tr>
+                    <td><strong>Control / Sensing</strong></td>
+                    <td>Six-step / Halls or Sensorless</td>
+                    <td>Sine / Encoder, Resolver, Est.</td>
+                    <td>D-Q PI + SVPWM / Measured or Est.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 class="red-heading">21. Quick Revision Formula Sheet</h2>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:8px; font-size:1.02rem; background:rgba(255,255,255,0.6); padding:10px; border:2px solid var(--red-marker); border-radius:12px;">
+            <div>• <strong>Sync Speed:</strong> $n_s = \frac{60f_e}{p}$</div>
+            <div>• <strong>Elec Angle:</strong> $\theta_e = p\theta_m$</div>
+            <div>• <strong>Faraday Law:</strong> $e = -\frac{d\lambda}{dt} = -\omega_e\frac{d\lambda}{d\theta_e}$</div>
+            <div>• <strong>Sine Flux/EMF:</strong> $\lambda=\lambda_m\sin\theta_e \Rightarrow e=-\omega_e\lambda_m\cos\theta_e$</div>
+            <div>• <strong>Elec Power:</strong> $P = e_A i_A + e_B i_B + e_C i_C$</div>
+            <div>• <strong>Mech Torque:</strong> $P = T\omega_m \implies T = P/\omega_m$</div>
+            <div>• <strong>Inductor Drop:</strong> $v_L = L\frac{di}{dt}$</div>
+            <div>• <strong>Copper Loss:</strong> $P_{Cu} = I_{RMS}^2 R$</div>
+            <div>• <strong>FOC Torque:</strong> $T_e = \frac{3}{2}p[\lambda_m I_q + (L_d-L_q)I_d I_q]$</div>
+            <div>• <strong>SPM Torque:</strong> $T_e = \frac{3}{2}p\lambda_m I_q$</div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 8: STM32 EMBEDDED FOC IMPLEMENTATION & VIVA Q&A (PART 1)         -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodle -->
+        <div class="margin-doodle" style="top: 120px;">
+            <svg width="46" height="46" viewBox="0 0 50 50">
+                <rect x="12" y="12" width="26" height="26" rx="3" fill="#e0f2fe" stroke="#0b3b8c" stroke-width="2"/>
+                <line x1="6" y1="18" x2="12" y2="18" stroke="#c91d2b" stroke-width="2"/>
+                <line x1="6" y1="25" x2="12" y2="25" stroke="#c91d2b" stroke-width="2"/>
+                <line x1="6" y1="32" x2="12" y2="32" stroke="#c91d2b" stroke-width="2"/>
+                <line x1="38" y1="18" x2="44" y2="18" stroke="#c91d2b" stroke-width="2"/>
+                <line x1="38" y1="25" x2="44" y2="25" stroke="#c91d2b" stroke-width="2"/>
+                <line x1="38" y1="32" x2="44" y2="32" stroke="#c91d2b" stroke-width="2"/>
+            </svg>
+            <div>STM32 MCU</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Embedded STM32 FOC & Viva Questions</span>
+            <span>Chapter: 22 – 23</span>
+            <span class="page-num-box">Page 08</span>
+        </div>
+
+        <h2 class="red-heading">22. Implementing FOC on an STM32 MCU</h2>
+        <div class="split-row">
+            <div class="split-text">
+                <ul class="hand-list">
+                    <li><strong>Hardware Blocks:</strong> STM32 MCU + 3-Phase Inverter + Gate Driver + Current Sensors + DC Bus Sense + Rotor Sensor/Estimator + Fault Protection.</li>
+                    <li><strong>STM32 Peripherals Used:</strong>
+                        <br>• <span class="hl">Timers:</span> Center-aligned PWM & ADC trigger sync.
+                        <br>• <span class="hl">ADC + DMA:</span> Fast phase current & $V_{DC}$ sampling without CPU overhead.
+                        <br>• <span class="hl">Interrupts:</span> Real-time FOC control loop ISR.
+                        <br>• <span class="hl">GPIO & UART:</span> Gate enable, hardware fault trip & telemetry.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="split-diagram">
+                <!-- Hand-drawn STM32 FOC Flowchart -->
+                <svg width="100%" height="235" viewBox="0 0 240 235">
+                    <defs>
+                        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#c91d2b"/>
+                        </marker>
+                    </defs>
+                    <rect x="35" y="5" width="170" height="24" rx="6" fill="#fef08a" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <text x="58" y="21" font-size="11" fill="#0b3b8c" font-weight="bold">1. ADC Read Currents (Ia,Ib)</text>
+                    <line x1="120" y1="29" x2="120" y2="43" stroke="#c91d2b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+                    <rect x="35" y="45" width="170" height="24" rx="6" fill="#fff" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <text x="52" y="61" font-size="11" fill="#0b3b8c" font-weight="bold">2. Clarke & Park (+ Angle θ_e)</text>
+                    <line x1="120" y1="69" x2="120" y2="83" stroke="#c91d2b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+                    <rect x="35" y="85" width="170" height="24" rx="6" fill="#fff" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <text x="64" y="101" font-size="11" fill="#0b3b8c" font-weight="bold">3. PI Controllers (Id, Iq)</text>
+                    <line x1="120" y1="109" x2="120" y2="123" stroke="#c91d2b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+                    <rect x="35" y="125" width="170" height="24" rx="6" fill="#fff" stroke="#0b3b8c" stroke-width="1.5"/>
+                    <text x="56" y="141" font-size="11" fill="#0b3b8c" font-weight="bold">4. Inv. Park → SVPWM Gen</text>
+                    <line x1="120" y1="149" x2="120" y2="163" stroke="#c91d2b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+                    <rect x="35" y="165" width="170" height="24" rx="6" fill="#ffe4e6" stroke="#c91d2b" stroke-width="1.5"/>
+                    <text x="58" y="181" font-size="11" fill="#c91d2b" font-weight="bold">5. Update 3-Phase Inverter</text>
+                    <!-- Loop back arrow -->
+                    <path d="M 35 177 L 12 177 L 12 17 L 32 17" fill="none" stroke="#c91d2b" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arrow)"/>
+                    <text x="48" y="210" font-size="10" fill="#4a4a4a">Executes every PWM cycle (e.g. 20 kHz)</text>
+                </svg>
+                <div class="diagram-caption">Fig 6: Firmware FOC Execution Loop</div>
+            </div>
+        </div>
+
+        <h2 class="red-heading">23. Viva & Interview Questions (Q1 – Q12)</h2>
+        <div style="font-size:0.98rem;">
+            <p><strong>Q1. Main difference between BLDC & PMSM?</strong> Conventionally: BLDC = trapezoidal Back EMF + block current; PMSM = sinusoidal Back EMF + sine current.</p>
+            <p><strong>Q2. Can a BLDC motor run using FOC?</strong> <span class="hl">Yes!</span> FOC is a control method and works on BLDC-labelled PM motors.</p>
+            <p><strong>Q3. What is Back EMF?</strong> Voltage induced in stator windings due to relative motion of rotor magnetic field.</p>
+            <p><strong>Q4. Law governing Back EMF?</strong> Faraday's law of electromagnetic induction ($e = -d\lambda/dt$).</p>
+            <p><strong>Q5. Why is Back EMF zero at standstill?</strong> Rotor is stationary ($\omega = 0$), so flux linkage does not change with time.</p>
+            <p><strong>Q6. What determines Back EMF shape?</strong> Magnet geometry, air-gap field distribution, winding distribution & coil pitch.</p>
+            <p><strong>Q7. What is coil pitch?</strong> Angular separation between the two sides of a coil (full pitch = $180^\circ$ electrical).</p>
+            <p><strong>Q8. Effect of short-pitch winding?</strong> Narrows the trapezoidal flat top and suppresses selected harmonics.</p>
+            <p><strong>Q9. Why isn't real Back EMF a perfect trapezoid?</strong> Gradual pole field reversal, discrete stator slots, slot openings & skewing.</p>
+            <p><strong>Q10. Phase vs Line-to-Line voltage?</strong> Phase = terminal to neutral ($V_{AN}$); Line-to-Line = between two terminals ($V_{AB} = V_A - V_B$).</p>
+            <p><strong>Q11. Why do 3rd harmonics vanish in line voltage?</strong> They are $3\times 120^\circ = 360^\circ$ apart (in phase) and cancel when subtracted.</p>
+            <p><strong>Q12. What is six-step commutation?</strong> Driving method switching active phase pairs every $60^\circ$ electrical.</p>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 9: VIVA Q&A (PART 2), FINAL SUMMARY & SELF-ASSESSMENT CHECKLIST  -->
+    <!-- ===================================================================== -->
+    <div class="notebook-page">
+        <div class="binder-hole hole-1"></div>
+        <div class="binder-hole hole-2"></div>
+        <div class="binder-hole hole-3"></div>
+
+        <!-- Margin Doodle -->
+        <div class="margin-doodle" style="top: 630px;">
+            <svg width="48" height="48" viewBox="0 0 50 50">
+                <circle cx="25" cy="25" r="19" fill="#fef08a" stroke="#0b3b8c" stroke-width="2"/>
+                <circle cx="19" cy="20" r="2.2" fill="#0b3b8c"/>
+                <circle cx="31" cy="20" r="2.2" fill="#0b3b8c"/>
+                <path d="M 16 29 Q 25 38, 34 29" fill="none" stroke="#c91d2b" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <div>Exam Ready!</div>
+        </div>
+
+        <div class="page-header">
+            <span>Topic: Viva Q&A (Cont.), Final Summary & Checklist</span>
+            <span>Chapter: 23 – 25</span>
+            <span class="page-num-box">Page 09</span>
+        </div>
+
+        <h2 class="red-heading">23. Viva & Interview Questions (Q13 – Q22)</h2>
+        <div style="font-size:0.98rem;">
+            <p><strong>Q13. What is commutation torque ripple?</strong> Torque dip/variation during phase switching caused because winding inductance ($L\frac{di}{dt}$) prevents instant current changes.</p>
+            <p><strong>Q14. Why does sine current cause ripple in a BLDC motor?</strong> Trapezoidal Back EMF harmonics interact with sinusoidal current to produce non-constant instantaneous power.</p>
+            <p><strong>Q15. What is FOC?</strong> Vector control transforming 3-phase currents into a rotating D-Q frame aligned with the rotor field.</p>
+            <p><strong>Q16. Function of $I_d$?</strong> Controls current component aligned with rotor magnetic field (flux axis).</p>
+            <p><strong>Q17. Function of $I_q$?</strong> Controls quadrature current ($90^\circ$ to rotor field) that directly produces torque in SPM motors.</p>
+            <p><strong>Q18. Why does FOC need rotor angle $\theta_e$?</strong> Park & Inverse Park transforms require $\theta_e$ to keep the D-Q frame locked to the rotor.</p>
+            <p><strong>Q19. What is sensorless FOC?</strong> Estimating rotor angle using terminal voltages, phase currents & motor model instead of physical sensors.</p>
+            <p><strong>Q20. Why is sensorless hard at zero speed?</strong> $E \propto \omega \implies E = 0$ at standstill, leaving no Back EMF signal for estimation.</p>
+            <p><strong>Q21. Does sine phase current prove sine Back EMF?</strong> <span class="hl">No!</span> Inverter commands current shape; rotor/stator design creates Back EMF.</p>
+            <p><strong>Q22. Why use $I_{RMS}$ when comparing motor drives?</strong> Because copper heating ($P_{Cu} = I_{RMS}^2 R$) depends on RMS current squared, not peak current.</p>
+        </div>
+
+        <h2 class="red-heading">24. Final Conceptual Chain & 10 Golden Lessons</h2>
+        <div style="background:#fef9c3; border:2px solid var(--red-marker); border-radius:10px; padding:8px 12px; text-align:center; font-weight:700; margin-bottom:10px;">
+            [Magnet Geometry + Winding Design] $\longrightarrow$ [Back EMF Shape] + [Controller Current] $\longrightarrow$ [Torque, Ripple, Efficiency & Noise]
+        </div>
+        <ol class="hand-num" style="font-size:0.96rem; columns: 2; column-gap: 24px;">
+            <li>Both BLDC & PMSM are PM synchronous motors.</li>
+            <li>Back EMF = rate of change of flux linkage ($-d\lambda/dt$).</li>
+            <li>Magnet shape & winding pitch shape Back EMF.</li>
+            <li>Phase & line-to-line voltages differ (3rd harmonic cancels).</li>
+            <li>Current waveform $\neq$ Back EMF waveform.</li>
+            <li>Six-step commutation matches trapezoidal Back EMF.</li>
+            <li>FOC decouples flux ($I_d$) & torque ($I_q$) in D-Q frame.</li>
+            <li>Sensorless FOC estimates $\theta_e$ mathematically.</li>
+            <li>Back-EMF estimation fails at standstill ($E=0$).</li>
+            <li>Always check waveform, RPM, $V_{RMS}$ vs $V_{pk}$ & sensing.</li>
+        </ol>
+
+        <h2 class="red-heading">25. Topper's Self-Assessment Checklist</h2>
+        <div class="checklist-box" id="checklist">
+            <div style="margin-bottom:8px; font-weight:700;">
+                Motor-Control Mastery Progress: <span class="progress-pill" id="progressText">0% Completed</span>
+                <button onclick="resetChecks()" style="float:right; background:none; border:1px solid var(--red-marker); color:var(--red-marker); border-radius:8px; padding:1px 8px; cursor:pointer; font-family:'Kalam',cursive;">Reset</button>
+            </div>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"> <span>1. Difference between BLDC & PMSM construction vs convention</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"> <span>2. Faraday's Law ($e = -\omega_e d\lambda/d\theta_e$) & slope rule</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"> <span>3. Why $V_{AB}$ cancels 3rd harmonics & shrinks 120° flat top to 60°</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"> <span>4. All 4 EMF + Current drive combinations & torque ripple causes</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"> <span>5. Clarke, Park, $I_d/I_q$ torque equations & STM32 FOC loop</span></label>
+            <p style="margin-top:8px; font-size:0.95rem; color:var(--red-marker); font-weight:700;">
+                🚀 Next Practical Step: Study Clarke/Park math & SVPWM in detail, then run a closed-loop FOC current controller on an STM32 board!
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function updateProgress() {
+            const boxes = document.querySelectorAll('#checklist input[type="checkbox"]');
+            const checked = Array.from(boxes).filter(b => b.checked).length;
+            const pct = Math.round((checked / boxes.length) * 100);
+            document.getElementById('progressText').textContent = pct + '% Completed';
+        }
+        function resetChecks() {
+            document.querySelectorAll('#checklist input[type="checkbox"]').forEach(b => b.checked = false);
+            updateProgress();
+        }
+    </script>
+</body>
+</html>

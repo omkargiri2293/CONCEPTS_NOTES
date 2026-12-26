@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor Position Sensors - Handwritten Topper's Notebook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Realistic Handwritten Styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper-bg: #fdfbf7;
+            --line-color: #cbd5e1;
+            --margin-line: #fca5a5;
+            --gel-blue: #1d4ed8;
+            --gel-blue-dark: #1e3a8a;
+            --marker-red: #dc2626;
+            --marker-red-dark: #991b1b;
+            --highlighter-yellow: rgba(254, 240, 138, 0.85);
+            --pencil-gray: #475569;
+        }
+
+        body {
+            background-color: #27272a;
+            background-image: radial-gradient(#3f3f46 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Kalam', cursive;
+            color: var(--gel-blue);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Realistic Scanned Paper Sheet */
+        .notebook-page {
+            background-color: var(--paper-bg);
+            /* Subtle paper grain & vignette scan effect */
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4) 60%, rgba(214,211,209,0.35) 100%),
+                linear-gradient(to bottom, transparent 27px, var(--line-color) 28px);
+            background-size: 100% 100%, 100% 28px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.45),
+                0 3px 10px rgba(0, 0, 0, 0.3),
+                inset 0 0 40px rgba(180, 170, 150, 0.15);
+            position: relative;
+            line-height: 28px;
+            font-size: 1.08rem;
+            letter-spacing: 0.2px;
+            border-radius: 3px;
+            margin-bottom: 2.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        /* Vertical Red Margin Line */
+        .notebook-page::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 3.2rem;
+            width: 2px;
+            background-color: var(--margin-line);
+            opacity: 0.75;
+            pointer-events: none;
+        }
+
+        /* Binder Holes on Left */
+        .binder-holes {
+            position: absolute;
+            left: 0.85rem;
+            top: 4rem;
+            bottom: 4rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .hole {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #27272a;
+            box-shadow: inset 1px 2px 4px rgba(0,0,0,0.6), 0 1px 1px rgba(255,255,255,0.8);
+        }
+
+        /* Bold Red Marker Headings */
+        .red-marker-h1 {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            color: var(--marker-red);
+            font-size: 2.15rem;
+            line-height: 36px;
+            letter-spacing: 0.5px;
+            text-shadow: 0.4px 0.4px 0px rgba(153, 27, 27, 0.3);
+            transform: rotate(-0.4deg);
+            display: inline-block;
+        }
+
+        .red-marker-h2 {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            color: var(--marker-red);
+            font-size: 1.65rem;
+            line-height: 28px;
+            border-bottom: 2.5px solid var(--marker-red);
+            display: inline-block;
+            padding-right: 12px;
+            border-radius: 0 0 8px 2px;
+            transform: rotate(-0.2deg);
+        }
+
+        .red-marker-h3 {
+            font-family: 'Kalam', cursive;
+            font-weight: 700;
+            color: var(--marker-red-dark);
+            font-size: 1.2rem;
+            line-height: 28px;
+            text-decoration: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: rgba(220, 38, 38, 0.5);
+        }
+
+        /* Yellow Highlighter Effect */
+        .hl-yellow {
+            background: linear-gradient(104deg, rgba(254, 240, 138, 0) 0.9%, rgba(254, 240, 138, 0.95) 2.4%, rgba(254, 240, 138, 0.8) 5.8%, rgba(254, 240, 138, 0.9) 93%, rgba(254, 240, 138, 0.6) 98%, rgba(254, 240, 138, 0) 100%);
+            padding: 0 5px;
+            border-radius: 4px;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+            font-weight: 700;
+            color: #1e3a8a;
+        }
+
+        /* Hand-drawn Rough Circle / Box */
+        .rough-circle {
+            border: 2px solid var(--marker-red);
+            border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+            padding: 1px 8px;
+            display: inline-block;
+            transform: rotate(-0.8deg);
+        }
+
+        .rough-box {
+            border: 2px solid var(--gel-blue);
+            border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+            background: rgba(255, 255, 255, 0.45);
+        }
+
+        /* Sticky Note / Margin Callout */
+        .sticky-tip {
+            background: #fef9c3;
+            border-left: 4px solid #eab308;
+            box-shadow: 2px 3px 6px rgba(0,0,0,0.12);
+            transform: rotate(0.8deg);
+            font-family: 'Caveat', cursive;
+            font-size: 1.25rem;
+            line-height: 22px;
+            color: #713f12;
+        }
+
+        .mistake-note {
+            background: #fee2e2;
+            border: 1.5px dashed #dc2626;
+            border-radius: 12px 4px 14px 6px;
+            transform: rotate(-0.6deg);
+            font-family: 'Patrick Hand', cursive;
+            color: #991b1b;
+            line-height: 22px;
+        }
+
+        /* Hand-drawn Table */
+        .hand-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.5);
+            font-size: 0.98rem;
+            line-height: 22px;
+        }
+
+        .hand-table th {
+            border: 1.8px solid var(--marker-red);
+            color: var(--marker-red);
+            background: rgba(254, 226, 226, 0.4);
+            padding: 4px 8px;
+            text-align: left;
+            font-weight: 700;
+        }
+
+        .hand-table td {
+            border: 1.5px solid var(--gel-blue);
+            padding: 4px 8px;
+            color: var(--gel-blue-dark);
+        }
+
+        /* Natural handwriting jitter classes */
+        .tilt-l { transform: rotate(-0.4deg); }
+        .tilt-r { transform: rotate(0.4deg); }
+        .ink-fade { opacity: 0.92; }
+
+        /* Print optimization */
+        @media print {
+            body { background: white; }
+            .no-print { display: none !important; }
+            .notebook-page {
+                box-shadow: none;
+                margin: 0;
+                page-break-after: always;
+                border: 1px solid #e2e8f0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .notebook-page::before { left: 2.1rem; }
+            .binder-holes { display: none; }
+        }
+    </style>
+</head>
+<body class="py-6 px-2 sm:px-6">
+
+    <!-- Floating Top Toolbar (Hidden on Print) -->
+    <div class="no-print max-w-4xl mx-auto mb-6 bg-zinc-900/90 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-xl border border-zinc-700 flex flex-wrap items-center justify-between gap-3 sticky top-3 z-50">
+        <div class="flex items-center gap-2">
+            <span class="text-xl">📓</span>
+            <div>
+                <h1 class="font-sans font-bold text-sm sm:text-base text-amber-300">Topper's Handwritten Study Notes</h1>
+                <p class="font-sans text-xs text-zinc-400">Motor Position Sensors: Hall, Encoders & Resolvers (100% Complete)</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 font-sans font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                Save / Print PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN NOTEBOOK CONTAINER -->
+    <main class="max-w-4xl mx-auto">
+
+        <!-- ========================================================= -->
+        <!-- PAGE 1: INTRODUCTION & HALL-EFFECT SENSORS                -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <!-- Page Header Metadata -->
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Subject: Embedded Systems & Motor Control (PMSM / BLDC / FOC)</span>
+                <span class="rough-circle text-xs">Page 01 / 07</span>
+            </div>
+
+            <!-- Title & Margin Doodle -->
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <div>
+                    <h1 class="red-marker-h1">MOTOR POSITION SENSORS: Hall, Encoders & Resolvers</h1>
+                    <p class="text-sm text-blue-900/80 italic -mt-1">★ Complete Exam & Interview Revision Notes ★</p>
+                </div>
+                <!-- Cute Motor Doodle -->
+                <svg class="w-16 h-14 text-blue-700 opacity-85" viewBox="0 0 80 60" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="20" y="15" width="35" height="30" rx="4" />
+                    <line x1="26" y1="15" x2="26" y2="45" /><line x1="32" y1="15" x2="32" y2="45" />
+                    <line x1="38" y1="15" x2="38" y2="45" /><line x1="44" y1="15" x2="44" y2="45" />
+                    <line x1="55" y1="30" x2="72" y2="30" stroke-width="2.5" />
+                    <path d="M68 22 A8 8 0 0 1 68 38" stroke="#dc2626" stroke-width="1.5" />
+                    <polygon points="68,38 65,34 71,35" fill="#dc2626" stroke="none" />
+                    <text x="16" y="56" font-size="9" fill="#dc2626" stroke="none" font-family="Caveat">Spinning!</text>
+                </svg>
+            </div>
+
+            <!-- Section 1 -->
+            <h2 class="red-marker-h2 mt-2 mb-2">1. Introduction</h2>
+            <p class="ink-fade">Motor control systems need <span class="hl-yellow">rotor position, direction & speed</span> to control motor torque accurately.</p>
+            <p class="mt-1"><strong>3 Common Rotor-Position Sensors:</strong> (1) Hall-effect sensors &nbsp; (2) Rotary encoders &nbsp; (3) Resolvers — differ in resolution, accuracy, environment, cost & complexity.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-2">
+                <div class="md:col-span-7">
+                    <h3 class="red-marker-h3">Why is rotor position important?</h3>
+                    <p class="text-sm">MCU needs rotor angular position to know how to energize stator windings. Crucial in:</p>
+                    <ul class="list-disc pl-5 space-y-0.5 text-base">
+                        <li>Six-step BLDC motor commutation</li>
+                        <li><span class="hl-yellow">Field-Oriented Control (FOC)</span></li>
+                        <li>EV traction motors, Robotics/Servos & Industrial automation</li>
+                    </ul>
+
+                    <h3 class="red-marker-h3 mt-2">Two Fundamental Selection Questions:</h3>
+                    <table class="hand-table mt-1">
+                        <tr><th>Parameter</th><th>Meaning</th></tr>
+                        <tr><td><strong>1. Standstill Detection</strong></td><td>Can sensor find rotor position when motor is NOT moving?</td></tr>
+                        <tr><td><strong>2. Resolution</strong></td><td>How finely can it divide 1 mech. or elec. revolution?</td></tr>
+                    </table>
+                </div>
+
+                <!-- Sticky Tip Box on Right -->
+                <div class="md:col-span-5 flex flex-col justify-center gap-3">
+                    <div class="sticky-tip p-3 rounded">
+                        <strong class="text-red-700 underline">★ Exam Tip (Must Know!):</strong><br>
+                        <strong>Resolution</strong> = smallest measurable position increment.<br>
+                        <strong>Accuracy</strong> = how close measured angle is to actual angle! (Don't mix them up!)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Hall-Effect Sensors -->
+            <h2 class="red-marker-h2 mt-5 mb-2">2. Hall-Effect Sensors</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7 space-y-1">
+                    <h3 class="red-marker-h3">2.1 Working Principle</h3>
+                    <ul class="list-disc pl-5">
+                        <li>Placed inside motor close to rotor magnets; detect magnetic polarity passing by:</li>
+                        <li><span class="hl-yellow">North pole → Logic 1</span> &nbsp;|&nbsp; <span class="hl-yellow">South pole → Logic 0</span></li>
+                        <li>1 sensor only gives polarity; BLDC motors use <span class="rough-circle font-bold text-red-700">3 Hall sensors</span> spaced <strong>120° electrical</strong> apart.</li>
+                    </ul>
+
+                    <h3 class="red-marker-h3 mt-2">2.2 Electrical Angle</h3>
+                    <p>1 electrical cycle = <strong>360° electrical</strong> (rotor moves from one N-pole to next N-pole).</p>
+                    <div class="rough-box px-3 py-1 my-1 inline-block">
+                        <span class="hl-yellow text-lg">θ<sub>e</sub> = P · θ<sub>m</sub></span> &nbsp; <span class="text-sm">(θ<sub>e</sub>=elec. angle, θ<sub>m</sub>=mech. angle, P=pole pairs)</span>
+                    </div>
+
+                    <h3 class="red-marker-h3 mt-2">2.3 Three Hall Sensors & Six-Step Commutation</h3>
+                    <ul class="list-disc pl-5">
+                        <li>3 digital outputs → 1 sensor toggles every <span class="hl-yellow">60° electrical</span>.</li>
+                        <li>Produces <span class="hl-yellow">6 valid combinations</span> per electrical cycle (each = 60° sector).</li>
+                    </ul>
+
+                    <h3 class="red-marker-h3 mt-2">2.4 Why Sufficient for Six-Step Control?</h3>
+                    <p>Six-step switches phases every 60° elec. → Hall states match exact switching sectors & work <span class="hl-yellow">immediately at standstill</span>.</p>
+                </div>
+
+                <!-- Hand-drawn Diagram: 3 Hall Sensors & 60° Sectors -->
+                <div class="md:col-span-5 flex flex-col items-center justify-between">
+                    <div class="rough-box p-2 w-full text-center">
+                        <p class="text-xs font-bold text-red-700 underline mb-1">Fig 1: 3 Hall Sensors (120° apart) & 6 Sectors</p>
+                        <svg viewBox="0 0 220 180" class="w-full h-auto">
+                            <!-- Stator Outer Circle -->
+                            <circle cx="110" cy="90" r="68" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="4 2"/>
+                            <!-- Sector dividing lines -->
+                            <line x1="110" y1="22" x2="110" y2="158" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+                            <line x1="51" y1="56" x2="169" y2="124" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+                            <line x1="51" y1="124" x2="169" y2="56" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+                            <!-- Rotor Magnet -->
+                            <path d="M 110 55 A 35 35 0 0 1 110 125 Z" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+                            <path d="M 110 55 A 35 35 0 0 0 110 125 Z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+                            <text x="123" y="95" font-size="14" font-weight="bold" fill="#dc2626">N</text>
+                            <text x="86" y="95" font-size="14" font-weight="bold" fill="#1d4ed8">S</text>
+                            <!-- 3 Hall Sensors -->
+                            <rect x="103" y="14" width="14" height="10" fill="#fef08a" stroke="#dc2626" stroke-width="1.5"/>
+                            <text x="98" y="10" font-size="10" font-weight="bold" fill="#dc2626">H1 (0°)</text>
+                            <rect x="166" y="118" width="14" height="10" fill="#fef08a" stroke="#dc2626" stroke-width="1.5"/>
+                            <text x="168" y="138" font-size="10" font-weight="bold" fill="#dc2626">H2 (120°)</text>
+                            <rect x="40" y="118" width="14" height="10" fill="#fef08a" stroke="#dc2626" stroke-width="1.5"/>
+                            <text x="12" y="138" font-size="10" font-weight="bold" fill="#dc2626">H3 (240°)</text>
+                            <!-- Sector labels -->
+                            <text x="124" y="46" font-size="9" fill="#475569">60°</text>
+                            <text x="148" y="88" font-size="9" fill="#475569">60°</text>
+                            <text x="124" y="138" font-size="9" fill="#475569">60°</text>
+                            <text x="80" y="138" font-size="9" fill="#475569">60°</text>
+                            <text x="58" y="88" font-size="9" fill="#475569">60°</text>
+                            <text x="80" y="46" font-size="9" fill="#475569">60°</text>
+                        </svg>
+                    </div>
+
+                    <!-- 2.5 Limitations in FOC -->
+                    <div class="mistake-note p-2.5 mt-2 w-full">
+                        <strong class="underline">2.5 Limitations in FOC:</strong><br>
+                        • FOC needs smooth continuous angle, but Hall only gives coarse <strong>60° sectors</strong>.<br>
+                        • Running: MCU measures prev. sector time → estimates speed → interpolates angle.<br>
+                        • <strong>Startup Problem:</strong> Speed = 0! Assuming sector center causes up to <span class="hl-yellow">±30° elec. error</span>!
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 2: ROTARY ENCODERS (INCREMENTAL & ABSOLUTE)          -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: Rotary Encoders (Incremental & Absolute)</span>
+                <span class="rough-circle text-xs">Page 02 / 07</span>
+            </div>
+
+            <h2 class="red-marker-h2 mb-2">3. Rotary Encoders</h2>
+            <p>Measures shaft rotation with much finer resolution than Hall sensors. Two types: <strong>(1) Incremental</strong> & <strong>(2) Absolute</strong>.</p>
+
+            <!-- 3.1 & 3.2 Incremental -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-2">
+                <div class="md:col-span-7 space-y-1">
+                    <h3 class="red-marker-h3">3.1 Incremental Optical Encoder</h3>
+                    <ul class="list-disc pl-5">
+                        <li><strong>Parts:</strong> Rotating slotted disk on shaft + Light source (LED) + Optical detectors.</li>
+                        <li>Light passes slot → pulse generated; disk blocks light → output toggles. Counting pulses tracks movement.</li>
+                    </ul>
+
+                    <h3 class="red-marker-h3 mt-2">3.2 Quadrature Signals: Channel A & B</h3>
+                    <ul class="list-disc pl-5">
+                        <li>1 channel cannot detect rotation direction!</li>
+                        <li>Uses 2 channels (<span class="hl-yellow">A and B</span>) shifted by <span class="hl-yellow">90° phase difference</span>:</li>
+                        <li><strong>A rises before B</strong> → Counterclockwise (CCW)</li>
+                        <li><strong>B rises before A</strong> → Clockwise (CW) <em>(depends on wiring/view)</em></li>
+                    </ul>
+
+                    <h3 class="red-marker-h3 mt-2">3.3 PPR vs CPR (MCU Timer Config!)</h3>
+                    <ul class="list-disc pl-5">
+                        <li><strong>PPR (Pulses Per Revolution):</strong> Pulses from 1 channel in 1 mech. rev.</li>
+                        <li><strong>CPR (Counts Per Revolution):</strong> Total counts decoded by MCU.</li>
+                        <li>In <strong>x4 quadrature decoding</strong> (counts A↑, A↓, B↑, B↓): <span class="hl-yellow">CPR = 4 × PPR</span></li>
+                        <li><em>Example:</em> 1,000 PPR → CPR = 4 × 1000 = <strong>4,000 counts/rev</strong>.</li>
+                    </ul>
+                </div>
+
+                <!-- Right Column: Quadrature Waveforms + Warning -->
+                <div class="md:col-span-5 flex flex-col gap-2">
+                    <div class="rough-box p-2 text-center">
+                        <p class="text-xs font-bold text-red-700 underline">Fig 2: Quadrature Signals (90° Shift)</p>
+                        <svg viewBox="0 0 220 120" class="w-full h-auto">
+                            <!-- Channel A -->
+                            <text x="5" y="25" font-size="11" font-weight="bold" fill="#1d4ed8">Ch A</text>
+                            <polyline points="35,35 55,35 55,12 95,12 95,35 135,35 135,12 175,12 175,35 205,35" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+                            <!-- Channel B (90 deg lag) -->
+                            <text x="5" y="70" font-size="11" font-weight="bold" fill="#dc2626">Ch B</text>
+                            <polyline points="35,80 75,80 75,57 115,57 115,80 155,80 155,57 195,57 195,80 205,80" fill="none" stroke="#dc2626" stroke-width="2"/>
+                            <!-- Dashed Phase Marker -->
+                            <line x1="55" y1="8" x2="55" y2="92" stroke="#475569" stroke-dasharray="3 2"/>
+                            <line x1="75" y1="8" x2="75" y2="92" stroke="#475569" stroke-dasharray="3 2"/>
+                            <text x="56" y="102" font-size="10" fill="#15803d" font-weight="bold">90°</text>
+                            <!-- x4 Edges dots -->
+                            <circle cx="55" cy="12" r="2.5" fill="#eab308" stroke="#000"/>
+                            <circle cx="75" cy="57" r="2.5" fill="#eab308" stroke="#000"/>
+                            <circle cx="95" cy="35" r="2.5" fill="#eab308" stroke="#000"/>
+                            <circle cx="115" cy="80" r="2.5" fill="#eab308" stroke="#000"/>
+                            <text x="35" y="115" font-size="9" fill="#475569">Dots = 4 edges per cycle (x4 mode)</text>
+                        </svg>
+                    </div>
+
+                    <div class="mistake-note p-2 text-sm">
+                        <strong>⚠ Datasheet Trap:</strong> Sometimes CPR = <em>Cycles</em> Per Rev (= PPR). Always check manufacturer definition!
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3.4, 3.5, 3.6 -->
+            <div class="mt-2 space-y-1">
+                <p><strong>3.4 Angular Resolution:</strong> <span class="hl-yellow">Δθ = 360° / CPR</span>. For 1,000 PPR (4000 CPR): Δθ = 360° / 4000 = <span class="rough-circle font-bold text-red-700">0.09°</span>.</p>
+                <p><strong>3.5 Z (Index) Signal:</strong> 1 pulse/rev → gives home/reference position (must rotate past Z first).</p>
+                <p><strong>3.6 Startup Problem:</strong> Loses count on power-off! Startup alignment (applying DC current to align rotor N-pole) moves the shaft → <em>unsuitable if shaft must stay stationary!</em></p>
+            </div>
+
+            <!-- Section 4: Absolute Encoders -->
+            <h2 class="red-marker-h2 mt-4 mb-2">4. Absolute Encoders</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7 space-y-1">
+                    <p><strong>4.1 Working:</strong> Gives a <span class="hl-yellow">unique digital code</span> for every shaft position immediately at power-up! Optical disk has multiple tracks (1 track = 1 bit).</p>
+                    <p><strong>4.2 Resolution:</strong> <span class="hl-yellow">Positions = 2<sup>n</sup></span> (<em>n</em> = tracks/bits). Ex: 3 bits → 8 pos; 10 bits → 1,024; 12 bits → 4,096; <span class="hl-yellow">14-bit magnetic encoder</span> → 2<sup>14</sup> = 16,384 pos → Δθ = 360°/16,384 ≈ <strong>0.02197° (~0.02°)</strong>.</p>
+                    <p><strong>4.3 Why Gray Code?</strong> Binary transition <code>011 → 100</code> changes all 3 bits at once → hardware skew causes false glitch (e.g., <code>111</code>). <span class="hl-yellow">Gray code changes ONLY 1 bit</span> between adjacent steps → prevents big position jumps!</p>
+                    <p><strong>4.4 & 4.6 Magnetic Type & Accuracy:</strong> Shaft-end magnet + Hall/MR IC senses field angle. <em>Note:</em> Off-center magnet ruins <strong>accuracy</strong> even with 14-bit <strong>resolution</strong>!</p>
+                </div>
+
+                <!-- Gray Code & Doodles -->
+                <div class="md:col-span-5 flex flex-col justify-between">
+                    <table class="hand-table text-xs">
+                        <tr><th>Step</th><th>Binary (Risky!)</th><th>Gray Code (Safe!)</th></tr>
+                        <tr><td>3</td><td>0 1 1</td><td>0 1 0</td></tr>
+                        <tr><td>4</td><td>1 0 0 <span class="text-red-600 font-bold">(3 bits flip!)</span></td><td>1 1 0 <span class="text-green-700 font-bold">(1 bit flips!)</span></td></tr>
+                    </table>
+
+                    <div class="sticky-tip p-2.5 mt-2">
+                        <strong class="text-red-700">💡 Memory Trick:</strong><br>
+                        <strong>Incremental</strong> = "Step counter" (forgets after nap/power-off).<br>
+                        <strong>Absolute</strong> = "GPS compass" (knows exact angle instantly!).
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 3: RESOLVERS & SIGNAL DEMODULATION                   -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: Variable Reluctance Resolver & Angle Calculation</span>
+                <span class="rough-circle text-xs">Page 03 / 07</span>
+            </div>
+
+            <h2 class="red-marker-h2 mb-2">5. Resolver — Position Sensor for EVs</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7 space-y-1">
+                    <h3 class="red-marker-h3">5.1 Why Used in Electric Vehicles (EVs)?</h3>
+                    <ul class="list-disc pl-5">
+                        <li>Finds rotor position even at <span class="hl-yellow">zero speed (standstill)</span>.</li>
+                        <li>Survives extreme heat, high vibration & cooling oil (no delicate semiconductor electronics inside motor—just steel core & copper windings!).</li>
+                    </ul>
+
+                    <h3 class="red-marker-h3 mt-2">5.2 & 5.3 Variable Reluctance (VR) Construction</h3>
+                    <ul class="list-disc pl-5">
+                        <li><strong>Rotor:</strong> Stacked thin steel sheets, <strong>4 lobes</strong>, NO permanent magnets, NO windings!</li>
+                        <li><strong>Stator:</strong> Fixed to motor end cover; holds 3 windings: <strong>Excitation</strong>, <strong>Sine</strong>, & <strong>Cosine</strong>.</li>
+                        <li><strong>Reluctance Principle:</strong> Smaller air gap → lower reluctance → <span class="hl-yellow">more magnetic flux</span> (and vice versa).</li>
+                    </ul>
+
+                    <h3 class="red-marker-h3 mt-2">5.4 & 5.5 Excitation & Opposing Coils</h3>
+                    <ul class="list-disc pl-5">
+                        <li>Excitation coil gets AC voltage at <span class="hl-yellow">f<sub>exc</sub> ≈ 10 kHz</span> → induces modulated voltages in Sine & Cosine coils (placed in quadrature).</li>
+                        <li><strong>Why wound in opposition?</strong> 2 coils face opposite gaps; difference gives output. Equal gaps → cancel to 0V; passing zero flips carrier phase by 180°.</li>
+                        <li><strong>5.6 Zero-Speed Operation:</strong> Because excitation is <strong>AC</strong>, flux changes even when rotor is stopped → generates Sine/Cosine at 0 RPM!</li>
+                    </ul>
+                </div>
+
+                <!-- Hand-drawn Diagram: 4-Lobe Variable Reluctance Resolver -->
+                <div class="md:col-span-5 flex flex-col justify-between">
+                    <div class="rough-box p-2 text-center">
+                        <p class="text-xs font-bold text-red-700 underline">Fig 3: 4-Lobe VR Resolver & Signals</p>
+                        <svg viewBox="0 0 220 185" class="w-full h-auto">
+                            <!-- Stator Outer -->
+                            <circle cx="110" cy="70" r="55" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+                            <!-- 4-Lobe Rotor -->
+                            <path d="M110,32 C122,32 122,52 135,52 C148,52 148,70 148,70 C148,70 148,88 135,88 C122,88 122,108 110,108 C98,108 98,88 85,88 C72,88 72,70 72,70 C72,70 72,52 85,52 C98,52 98,32 110,32 Z" fill="#e2e8f0" stroke="#dc2626" stroke-width="1.8"/>
+                            <circle cx="110" cy="70" r="10" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/>
+                            <text x="86" y="138" font-size="9" fill="#dc2626" font-weight="bold">4-Lobe Steel Rotor</text>
+                            <!-- Coils -->
+                            <rect x="103" y="8" width="14" height="10" fill="#fef08a" stroke="#1d4ed8"/>
+                            <text x="122" y="16" font-size="9" fill="#1d4ed8">Sin Coil</text>
+                            <rect x="163" y="65" width="10" height="14" fill="#fef08a" stroke="#1d4ed8"/>
+                            <text x="162" y="58" font-size="9" fill="#1d4ed8">Cos Coil</text>
+                            <!-- Carrier Envelope sketch at bottom -->
+                            <line x1="15" y1="165" x2="205" y2="165" stroke="#475569" stroke-width="1"/>
+                            <path d="M15,165 Q60,135 110,165 T205,165" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3 2"/>
+                            <polyline points="20,165 25,155 30,175 35,148 40,180 45,145 50,182 55,148 60,178 65,155 70,172 75,162 85,165 110,165 135,162 145,172 155,152 165,180 175,148 185,176 195,158 200,165" fill="none" stroke="#1d4ed8" stroke-width="1.2"/>
+                            <text x="15" y="183" font-size="8.5" fill="#1e3a8a">10kHz Carrier + Slow Sin/Cos Envelope</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 6: Demodulation & Angle Calculation -->
+            <h2 class="red-marker-h2 mt-4 mb-2">6. Resolver Signal Demodulation & Angle Calculation</h2>
+            <div class="space-y-1.5">
+                <p><strong>6.1 Removing 10 kHz Carrier:</strong> Sample outputs at positive peak of excitation signal → recovers slow envelopes: <span class="hl-yellow">S = K sin(θ)</span> &nbsp;and&nbsp; <span class="hl-yellow">C = K cos(θ)</span> (negative when phase flips).</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div class="md:col-span-7">
+                        <p><strong>6.2 Why Both Sin & Cos?</strong> If sin(θ) = 0.5, θ could be <strong>30°</strong> or <strong>150°</strong>! Cosine sign resolves quadrant ambiguity:</p>
+                        <p class="mt-1"><strong>6.3 Angle Formula:</strong> <span class="rough-circle font-bold text-red-700 text-lg">θ = atan2(S, C)</span> → gives full 360° angle.</p>
+                        <p class="mt-1"><strong>6.4 Amplitude Compensation:</strong> Temperature changes gain <em>K</em> equally in both coils: <span class="hl-yellow">S / C = (K sin θ)/(K cos θ) = tan θ</span> → <em>K cancels out!</em> (Only if both channels match!).</p>
+                    </div>
+                    <div class="md:col-span-5">
+                        <table class="hand-table text-xs">
+                            <tr><th>Angle θ</th><th>Sine (S)</th><th>Cosine (C)</th></tr>
+                            <tr><td>30°</td><td>+0.5</td><td><strong>+0.866</strong> (Quad I)</td></tr>
+                            <tr><td>150°</td><td>+0.5</td><td><strong>-0.866</strong> (Quad II)</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 4: RDC & ANGLE TRACKING OBSERVER (ATO)               -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: RDC Chip & Angle Tracking Observer (ATO)</span>
+                <span class="rough-circle text-xs">Page 04 / 07</span>
+            </div>
+
+            <!-- Section 7 -->
+            <h2 class="red-marker-h2 mb-2">7. Resolver-to-Digital Converter (RDC)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7">
+                    <p>Dedicated IC that converts analog resolver signals into digital angle & speed:</p>
+                    <ul class="list-disc pl-5 space-y-0.5">
+                        <li>Generates 10 kHz excitation reference & processes Sin/Cos inputs.</li>
+                        <li>Calculates rotor angle & estimates speed; detects missing/weak signals.</li>
+                        <li>Sends digital position/speed to MCU via <span class="hl-yellow">SPI</span>.</li>
+                    </ul>
+                </div>
+                <div class="md:col-span-5">
+                    <div class="mistake-note p-2.5 text-sm">
+                        <strong>Why NOT direct atan2() + dθ/dt?</strong><br>
+                        Inverter PWM switching injects heavy noise! Differentiating noisy angle (<span class="hl-yellow">ω = dθ/dt</span>) massively amplifies noise! → Solution: <strong>ATO</strong>!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 8: ATO -->
+            <h2 class="red-marker-h2 mt-4 mb-2">8. Angle Tracking Observer (ATO)</h2>
+            <p><strong>8.1 & 8.2 Closed-Loop Feedback Estimator:</strong> Continuously tracks estimated angle <span class="hl-yellow">θ̂</span> and speed <span class="hl-yellow">ω̂</span>. If θ̂ lags actual θ → increases ω̂; if θ̂ leads θ → decreases ω̂. Integrating ω̂ updates θ̂.</p>
+
+            <!-- Hand-drawn Block Diagram of ATO -->
+            <div class="rough-box p-3 my-3 bg-white/60">
+                <p class="text-xs font-bold text-red-700 underline text-center mb-1">Fig 4: Closed-Loop Angle Tracking Observer (ATO) Block Diagram</p>
+                <svg viewBox="0 0 540 135" class="w-full h-auto">
+                    <!-- Inputs -->
+                    <text x="5" y="30" font-size="11" font-weight="bold" fill="#1d4ed8">S = sin(θ)</text>
+                    <text x="5" y="65" font-size="11" font-weight="bold" fill="#1d4ed8">C = cos(θ)</text>
+                    <line x1="65" y1="26" x2="105" y2="26" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"/>
+                    <line x1="65" y1="61" x2="105" y2="61" stroke="#1d4ed8" stroke-width="1.8"/>
+                    <!-- Phase Detector Box -->
+                    <rect x="105" y="15" width="125" height="58" rx="6" fill="#fef9c3" stroke="#dc2626" stroke-width="1.8"/>
+                    <text x="115" y="36" font-size="10.5" font-weight="bold" fill="#991b1b">Error Detector</text>
+                    <text x="112" y="53" font-size="10" fill="#1e3a8a">e = S·cos(θ̂) - C·sin(θ̂)</text>
+                    <text x="125" y="67" font-size="10" font-weight="bold" fill="#dc2626">= sin(θ - θ̂)</text>
+                    <!-- Arrow to PI -->
+                    <line x1="230" y1="44" x2="270" y2="44" stroke="#1d4ed8" stroke-width="1.8"/>
+                    <polygon points="270,44 263,40 263,48" fill="#1d4ed8"/>
+                    <text x="236" y="38" font-size="10" fill="#dc2626">e ≈ e_θ</text>
+                    <!-- PI Controller -->
+                    <rect x="270" y="22" width="95" height="44" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+                    <text x="282" y="42" font-size="11" font-weight="bold" fill="#1e3a8a">PI Controller</text>
+                    <text x="285" y="57" font-size="9.5" fill="#475569">Kp + Ki / s</text>
+                    <!-- Arrow to Integrator -->
+                    <line x1="365" y1="44" x2="415" y2="44" stroke="#1d4ed8" stroke-width="1.8"/>
+                    <polygon points="415,44 408,40 408,48" fill="#1d4ed8"/>
+                    <text x="373" y="37" font-size="11" font-weight="bold" fill="#15803d">ω̂ (Speed)</text>
+                    <!-- Integrator -->
+                    <rect x="415" y="22" width="75" height="44" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+                    <text x="427" y="42" font-size="11" font-weight="bold" fill="#14532d">∫ dt (1/s)</text>
+                    <text x="425" y="57" font-size="9.5" fill="#14532d">Integrator</text>
+                    <!-- Output -->
+                    <line x1="490" y1="44" x2="532" y2="44" stroke="#1d4ed8" stroke-width="1.8"/>
+                    <polygon points="532,44 525,40 525,48" fill="#1d4ed8"/>
+                    <text x="498" y="36" font-size="11" font-weight="bold" fill="#dc2626">θ̂ (Angle)</text>
+                    <!-- Feedback loop -->
+                    <polyline points="505,44 505,112 167,112 167,73" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 2"/>
+                    <polygon points="167,73 163,80 171,80" fill="#dc2626"/>
+                    <rect x="275" y="98" width="110" height="24" rx="4" fill="#fee2e2" stroke="#dc2626"/>
+                    <text x="285" y="114" font-size="10" font-weight="bold" fill="#991b1b">sin(θ̂) & cos(θ̂)</text>
+                </svg>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-6 space-y-1">
+                    <h3 class="red-marker-h3">8.3 Error Derivation</h3>
+                    <p>Ex: Actual θ = 50°, Est. θ̂ = 40° → e<sub>θ</sub> = 10°.</p>
+                    <p>Observer computes: <span class="hl-yellow">e = cos(θ̂)sin(θ) - sin(θ̂)cos(θ)</span></p>
+                    <p>By trig identity sin(A-B): <span class="rough-circle font-bold text-red-700">e = sin(θ - θ̂)</span> ≈ e<sub>θ</sub> (for small error).</p>
+
+                    <h3 class="red-marker-h3 mt-2">8.4 PI Controller & Integration</h3>
+                    <ul class="list-disc pl-5 text-sm">
+                        <li><strong>P-term:</strong> Adjusts ω̂ proportionally to instant position error.</li>
+                        <li><strong>I-term:</strong> Accumulates error → eliminates steady-state tracking lag at constant speed!</li>
+                        <li><strong>Integration:</strong> <span class="hl-yellow">θ̂(t) = ∫ ω̂(t) dt</span></li>
+                    </ul>
+                </div>
+
+                <div class="md:col-span-6 space-y-2">
+                    <h3 class="red-marker-h3">8.5 Direct atan2 vs ATO & 8.6 Bandwidth</h3>
+                    <table class="hand-table text-xs">
+                        <tr><th>Direct atan2 Method</th><th>ATO Closed-Loop Method</th></tr>
+                        <tr><td>Noise directly corrupts angle</td><td>Feedback loop rejects high-freq noise</td></tr>
+                        <tr><td>dθ/dt amplifies noise spikes</td><td>Outputs smooth ω̂ directly before ∫dt</td></tr>
+                        <tr><td>LPF adds phase lag</td><td>Tracks constant speed with <strong>zero lag</strong></td></tr>
+                    </table>
+
+                    <table class="hand-table text-xs mt-1">
+                        <tr><th>Low ATO Bandwidth</th><th>High ATO Bandwidth</th></tr>
+                        <tr><td>Better noise rejection, slower response (lags on rapid accel)</td><td>Faster tracking on rapid acceleration, passes more noise</td></tr>
+                    </table>
+                    <p class="text-xs italic text-red-700 font-bold">★ Takeaway: ATO is NOT a simple LPF—it's a closed-loop observer!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 5: RDC-LESS DESIGN & FOC ANGLE CONVERSION            -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: RDC-Less Resolver & FOC Angle Corrections</span>
+                <span class="rough-circle text-xs">Page 05 / 07</span>
+            </div>
+
+            <!-- Section 9: RDC-Less -->
+            <h2 class="red-marker-h2 mb-2">9. RDC-Less Resolver Design (Cost & PCB Saver!)</h2>
+            <p><strong>9.1 Idea:</strong> Remove dedicated RDC IC; MCU performs excitation, sampling, ATO & fault checks directly!</p>
+            <p class="text-sm mt-0.5"><strong>9.2 Hardware Blocks:</strong> MCU PWM/DAC → Excitation Amplifier → Resolver → Op-amp scaling/conditioning → Dual Simultaneous ADC → MCU Firmware (ATO + Fault check).</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-2">
+                <div class="md:col-span-7 space-y-1">
+                    <p><strong>9.3 Simultaneous ADC Sampling:</strong> Both Sin & Cos MUST be sampled at the <span class="hl-yellow">exact same instant</span>! Sequential sampling lets rotor turn in between → combines two different angles → wrong θ!</p>
+                    <p><strong>9.4 Sampling Point Tuning:</strong> Circuits/filters add phase shift → trigger ADC at the <strong>actual peak of returning signals</strong> (off-peak lowers SNR).</p>
+                    <p><strong>9.5 & 9.6 Firmware Fault Detection (Circle Check!):</strong></p>
+                    <p>Since sin²θ + cos²θ = 1, healthy normalized signals satisfy: <span class="hl-yellow">L &lt; (S² + C²) &lt; H</span></p>
+                    <ul class="list-disc pl-5 text-sm">
+                        <li><strong>Healthy:</strong> Point traces a unit circle.</li>
+                        <li><strong>Both lost:</strong> Point collapses to center (0,0).</li>
+                        <li><strong>Sine lost:</strong> Moves only on horizontal Cos-axis.</li>
+                        <li><strong>Cosine lost:</strong> Moves only on vertical Sin-axis.</li>
+                    </ul>
+                </div>
+
+                <!-- Fault Circle Diagram -->
+                <div class="md:col-span-5">
+                    <div class="rough-box p-2 text-center">
+                        <p class="text-xs font-bold text-red-700 underline">Fig 5: S² + C² = 1 Fault Geometry</p>
+                        <svg viewBox="0 0 180 155" class="w-full h-auto">
+                            <line x1="20" y1="80" x2="160" y2="80" stroke="#475569" stroke-width="1.2"/>
+                            <line x1="90" y1="15" x2="90" y2="145" stroke="#475569" stroke-width="1.2"/>
+                            <text x="148" y="75" font-size="9" fill="#1e3a8a">Cos</text>
+                            <text x="94" y="22" font-size="9" fill="#1e3a8a">Sin</text>
+                            <!-- Allowed Band -->
+                            <circle cx="90" cy="80" r="50" fill="none" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                            <circle cx="90" cy="80" r="42" fill="none" stroke="#15803d" stroke-width="2"/>
+                            <circle cx="90" cy="80" r="34" fill="none" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                            <text x="122" y="42" font-size="8.5" fill="#15803d" font-weight="bold">Healthy Circle</text>
+                            <!-- Center fault dot -->
+                            <circle cx="90" cy="80" r="4" fill="#dc2626"/>
+                            <text x="96" y="92" font-size="8.5" fill="#dc2626" font-weight="bold">Both lost (0,0)</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 10: FOC Angle Conversion -->
+            <h2 class="red-marker-h2 mt-4 mb-2">10. Converting Sensor Angle into FOC Electrical Angle</h2>
+            <p>Raw sensor angle is NOT ready for FOC! Apply <strong>3 Mandatory Corrections:</strong></p>
+
+            <div class="space-y-1.5 mt-1">
+                <p><strong>10.1 Pole-Pair Conversion:</strong> 8-pole motor → P = 8/2 = 4 pole pairs → <span class="hl-yellow">θ<sub>e</sub> = P · θ<sub>m</sub></span> (1 mech. rev = 4 elec. revs).</p>
+                <p><strong>10.2 Special Case — 4X Resolver:</strong> A 4-lobe resolver outputs 4 electrical cycles per 1 mechanical rev! In an 8-pole (P=4) motor, resolver angle = <span class="hl-yellow">θ<sub>e</sub> directly</span> (no extra ×4 needed!).</p>
+                <p><strong>10.3 Sensor Offset Calibration:</strong> Sensor zero ≠ rotor N-pole zero. Calibrate & subtract offset: <span class="hl-yellow">θ<sub>FOC</sub> = θ<sub>measured</sub> − θ<sub>offset</sub></span>. <em>(Wrong offset misaligns current vector → drops motor torque efficiency!)</em></p>
+                <p><strong>10.4 Time-Delay Compensation:</strong> Rotor keeps spinning during ADC + FOC math + PWM update (total delay <em>T<sub>d</sub></em>). Advance angle: <span class="hl-yellow">θ<sub>comp</sub> = θ<sub>e</sub> + ω<sub>e</sub> · T<sub>d</sub></span></p>
+            </div>
+
+            <!-- Worked Numerical Example Box -->
+            <div class="rough-box p-3 mt-2 bg-yellow-50/70">
+                <p class="font-bold text-red-700 underline text-sm">★ Solved Exam Numerical (10.5): 8-Pole Motor @ 3,000 RPM, Delay T<sub>d</sub> = 100 µs</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm mt-1">
+                    <div>
+                        • Pole pairs: <strong>P = 8 / 2 = 4</strong><br>
+                        • Mech. speed: ω<sub>m</sub> = 3000 × (360° / 60) = <strong>18,000 °/s</strong>
+                    </div>
+                    <div>
+                        • Elec. speed: ω<sub>e</sub> = 4 × 18,000 = <strong>72,000 °/s</strong><br>
+                        • Advance angle: Δθ = 72,000 × 100×10<sup>-6</sup> = <span class="hl-yellow text-base">7.2° elec.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 6: SENSORLESS, MASTER COMPARISON & FORMULA SHEET     -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: Sensorless Control, Master Comparison & Formulas</span>
+                <span class="rough-circle text-xs">Page 06 / 07</span>
+            </div>
+
+            <!-- Section 11 -->
+            <h2 class="red-marker-h2 mb-1">11. Sensorless Motor Control (Back-EMF)</h2>
+            <p>Operates without physical position sensors by sensing <strong>Back-EMF</strong> (voltage induced in stator windings by spinning rotor magnets). <strong>Major Limitation:</strong> At standstill (0 RPM), <span class="hl-yellow">Back-EMF = 0</span> → cannot detect starting rotor position (bad for high starting torque apps).</p>
+
+            <!-- Section 12: Master Table -->
+            <h2 class="red-marker-h2 mt-3 mb-2">12. Complete Sensor Comparison Table</h2>
+            <div class="overflow-x-auto">
+                <table class="hand-table text-xs sm:text-sm">
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Hall Sensor</th>
+                        <th>Incremental Enc.</th>
+                        <th>Absolute Enc.</th>
+                        <th>Resolver</th>
+                    </tr>
+                    <tr>
+                        <td><strong>Output</strong></td>
+                        <td>Digital sectors (3-bit)</td>
+                        <td>A/B pulses (+ Z)</td>
+                        <td>Unique position code</td>
+                        <td>Analog Sin / Cos</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Direction</strong></td>
+                        <td>Hall state sequence</td>
+                        <td>90° Quadrature</td>
+                        <td>Interface dependent</td>
+                        <td>From changing angle</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Standstill Pos.</strong></td>
+                        <td>Yes (60° sector only)</td>
+                        <td><span class="text-red-600 font-bold">No</span> (after power loss)</td>
+                        <td><span class="text-green-700 font-bold">Yes (exact)</span></td>
+                        <td><span class="text-green-700 font-bold">Yes (exact)</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Resolution</strong></td>
+                        <td>Coarse (60° elec.)</td>
+                        <td>Fine (360°/CPR)</td>
+                        <td>Fine (360°/2<sup>n</sup>)</td>
+                        <td>Depends on RDC/ATO</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Startup Ref.</strong></td>
+                        <td>Immediate sector</td>
+                        <td>Needs homing/align</td>
+                        <td>Immediate absolute</td>
+                        <td>Immediate angle</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Harsh Env.</strong></td>
+                        <td>Sensor-rating dep.</td>
+                        <td>Moderate (optics/IC)</td>
+                        <td>Moderate (IC limits)</td>
+                        <td><span class="hl-yellow">Excellent (heat/vib)</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Electronics</strong></td>
+                        <td>Simple</td>
+                        <td>Moderate</td>
+                        <td>Moderate (SPI/SSI)</td>
+                        <td>Complex (AC exc + RDC)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typical App</strong></td>
+                        <td>6-step BLDC, scooters</td>
+                        <td>Speed/pos control</td>
+                        <td>Robotics & Servos</td>
+                        <td>EV traction motors</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Section 13 & 14 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-3">
+                <div class="md:col-span-5 space-y-1">
+                    <h2 class="red-marker-h2 mb-1">13. Selection Checklist</h2>
+                    <p class="text-sm">Never pick by resolution alone! Ask:</p>
+                    <ol class="list-decimal pl-5 text-sm space-y-0.5">
+                        <li>Is position needed at <strong>zero speed</strong>?</li>
+                        <li>Required <strong>resolution & accuracy</strong>?</li>
+                        <li><strong>Temp. & vibration</strong> limits?</li>
+                        <li>Total <strong>hardware + MCU cost</strong>?</li>
+                        <li>Need extra excitation/conditioning?</li>
+                        <li>Can system tolerate <strong>startup homing</strong>?</li>
+                    </ol>
+                </div>
+
+                <div class="md:col-span-7">
+                    <h2 class="red-marker-h2 mb-1">14. Formula Sheet (Quick Revision)</h2>
+                    <table class="hand-table text-xs">
+                        <tr><th>Concept</th><th>Formula</th></tr>
+                        <tr><td>Electrical angle & Pole pairs</td><td><span class="hl-yellow">θ<sub>e</sub> = P · θ<sub>m</sub></span> &nbsp;|&nbsp; P = Poles / 2</td></tr>
+                        <tr><td>Quadrature x4 & Resolution</td><td><span class="hl-yellow">CPR = 4 · PPR</span> &nbsp;|&nbsp; Δθ = 360° / CPR</td></tr>
+                        <tr><td>Absolute encoder pos. & res.</td><td>Positions = <span class="hl-yellow">2<sup>n</sup></span> &nbsp;|&nbsp; Δθ = 360° / 2<sup>n</sup></td></tr>
+                        <tr><td>Resolver envelopes & angle</td><td>S = K sin θ, C = K cos θ &nbsp;|&nbsp; <span class="hl-yellow">θ = atan2(S, C)</span></td></tr>
+                        <tr><td>Resolver health & ATO error</td><td><span class="hl-yellow">S² + C² ≈ 1</span> &nbsp;|&nbsp; e = sin(θ − θ̂)</td></tr>
+                        <tr><td>Speed & Delay compensation</td><td>ω<sub>m</sub> = RPM·(360°/60), ω<sub>e</sub> = P·ω<sub>m</sub>, <span class="hl-yellow">Δθ = ω<sub>e</sub>·T<sub>d</sub></span></td></tr>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 7: EMBEDDED FIRMWARE, VIVA Q&A & FINAL SUMMARY       -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: MCU Firmware, 18 Viva Q&As & Final Summary</span>
+                <span class="rough-circle text-xs">Page 07 / 07</span>
+            </div>
+
+            <!-- Section 15: Firmware Perspective -->
+            <h2 class="red-marker-h2 mb-2">15. Practical Embedded Firmware Perspective</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-6">
+                    <table class="hand-table text-xs">
+                        <tr><th>Sensor Type</th><th>MCU Peripheral / Firmware</th></tr>
+                        <tr><td><strong>Hall Sensors</strong></td><td>GPIO, EXTI interrupts, Timer input capture</td></tr>
+                        <tr><td><strong>Incremental Enc.</strong></td><td>Hardware Timer Encoder Mode (x1/x2/x4)</td></tr>
+                        <tr><td><strong>Absolute Enc.</strong></td><td>SPI / SSI digital serial interface</td></tr>
+                        <tr><td><strong>Resolver + RDC</strong></td><td>SPI communication with external RDC IC</td></tr>
+                        <tr><td><strong>RDC-less Resolver</strong></td><td>PWM/DAC exc. + Sync ADC + PI ATO loop</td></tr>
+                        <tr><td><strong>Sensorless</strong></td><td>Synchronized ADC + Back-EMF observer</td></tr>
+                    </table>
+                </div>
+                <div class="md:col-span-6 text-xs space-y-1">
+                    <p class="font-bold text-red-700 underline text-sm">5 Hands-On Embedded Projects:</p>
+                    <p><strong>P1:</strong> STM32 3-Hall BLDC monitor (6 states, timer capture speed, UART).</p>
+                    <p><strong>P2:</strong> Quadrature encoder interface (compare x1, x2, x4 decoding & RPM).</p>
+                    <p><strong>P3:</strong> SPI magnetic absolute encoder (instant power-up angle + offset cal).</p>
+                    <p><strong>P4:</strong> Simulating noisy Sin/Cos → compare direct <code>atan2</code> vs PI-based ATO.</p>
+                    <p><strong>P5:</strong> FOC angle pipeline (mech→elec, offset cal, delay comp & torque test).</p>
+                </div>
+            </div>
+
+            <!-- Section 16: All 18 Interview & Viva Questions -->
+            <h2 class="red-marker-h2 mt-4 mb-2">16. Top 18 Interview & Viva Questions (Rapid-Fire!)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-1 text-xs sm:text-sm leading-snug">
+                <p><strong>Q1. Why 3 Hall sensors in BLDC?</strong> Give 6 distinct 60° sectors per elec. cycle for 6-step commutation.</p>
+                <p><strong>Q2. Why Hall is poor for FOC?</strong> Only gives coarse 60° sectors, not continuous rotor angle.</p>
+                <p><strong>Q3. PPR vs CPR?</strong> PPR = pulses/rev; CPR = decoded counts/rev (CPR = 4×PPR in x4 mode).</p>
+                <p><strong>Q4. Why A & B are 90° apart?</strong> Phase lead/lag identifies CW vs CCW rotation direction.</p>
+                <p><strong>Q5. Purpose of Z signal?</strong> 1 index pulse/rev for homing/reference calibration.</p>
+                <p><strong>Q6. Why incremental loses pos. on power-off?</strong> Counts relative steps; RAM count clears at power loss.</p>
+                <p><strong>Q7. Why Gray code in absolute enc.?</strong> Only 1 bit changes per step → prevents transition glitches.</p>
+                <p><strong>Q8. Resolution vs Accuracy?</strong> Resolution = smallest step; Accuracy = closeness to true angle.</p>
+                <p><strong>Q9. Why Resolvers in EVs?</strong> Survive high heat & vibration + give exact angle at standstill.</p>
+                <p><strong>Q10. Why AC excitation in resolver?</strong> Creates changing magnetic flux to induce Sin/Cos voltages.</p>
+                <p><strong>Q11. Why BOTH Sin & Cos needed?</strong> Identifies exact 360° quadrant & cancels common gain drift.</p>
+                <p><strong>Q12. What is an RDC?</strong> IC that excites resolver & converts Sin/Cos to digital angle & speed.</p>
+                <p><strong>Q13. Why use ATO?</strong> Closed-loop tracking rejects switching noise & gives smooth speed.</p>
+                <p><strong>Q14. Why simultaneous ADC sampling?</strong> Ensures Sin & Cos are captured at the exact same rotor angle.</p>
+                <p><strong>Q15. How to detect resolver fault?</strong> Check if normalized <span class="hl-yellow">S² + C² ≈ 1</span> stays within limits [L, H].</p>
+                <p><strong>Q16. Why offset compensation?</strong> Sensor zero ≠ magnet zero; misalignment reduces FOC torque.</p>
+                <p><strong>Q17. Why delay compensation?</strong> Rotor moves during ADC/FOC math; advance by <span class="hl-yellow">ω<sub>e</sub>·T<sub>d</sub></span>.</p>
+                <p><strong>Q18. Back-EMF sensorless flaw?</strong> Back-EMF = 0 at standstill → fails at zero/very low speed.</p>
+            </div>
+
+            <!-- Section 17: Final Summary Box -->
+            <div class="sticky-tip p-3.5 mt-4 rounded-lg border-2 border-amber-400">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-bold text-red-700 text-lg underline">17. Final Conceptual Summary (Golden Rules!)</h3>
+                        <ul class="list-disc pl-5 text-sm sm:text-base text-blue-950 space-y-0.5 mt-1">
+                            <li><strong>Hall Sensor</strong> → identifies 60° rotor sector. &nbsp;|&nbsp; <strong>Incremental Enc.</strong> → counts relative shaft steps.</li>
+                            <li><strong>Absolute Enc.</strong> → gives exact position immediately at power-up. &nbsp;|&nbsp; <strong>Resolver</strong> → AC-excited Sin/Cos for harsh EV heat/vibration.</li>
+                            <li><strong>For FOC:</strong> Always apply <span class="hl-yellow">Pole-pair scaling + Offset calibration + Delay compensation</span>!</li>
+                            <li><strong>Golden Engineering Lesson:</strong> The best sensor isn't the highest-resolution one—it's the one that meets speed, environment & cost constraints!</li>
+                        </ul>
+                    </div>
+                    <!-- Cute Graduation Star Doodle -->
+                    <svg class="w-12 h-12 shrink-0 text-amber-600" viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="25,4 31,18 46,19 35,29 38,44 25,36 12,44 15,29 4,19 19,18" fill="#fef08a"/>
+                        <circle cx="21" cy="23" r="1.5" fill="#1e3a8a"/><circle cx="29" cy="23" r="1.5" fill="#1e3a8a"/>
+                        <path d="M21 28 Q25 32 29 28" stroke="#1e3a8a" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>

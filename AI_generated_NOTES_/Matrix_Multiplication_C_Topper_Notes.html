@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script data-gemini-client-app-runtime="true" data-bard-client-injected="true">(function() {
+  // Rate limit: cap messages per 1000ms window to avoid freezing parent window on infinite log loops
+  var MAX_MESSAGES_PER_SEC = 100;
+  var windowStart = Date.now();
+  var sentCount = 0;
+  function postToParent(msg) {
+    var now = Date.now();
+    if (now - windowStart >= 1000) {
+      windowStart = now;
+      sentCount = 0;
+    }
+    if (sentCount >= MAX_MESSAGES_PER_SEC) {
+      return;
+    }
+    sentCount++;
+    window.parent.postMessage(msg, '*');
+  }
+
+  // 1. Console & Error Interception
+  var originalConsoleLog = console.log;
+  var originalConsoleWarn = console.warn;
+  var originalConsoleError = console.error;
+
+  function stringifyArg(arg) {
+    if (arg instanceof Error) {
+      return arg.message || String(arg);
+    }
+    if (typeof arg === 'object' && arg !== null) {
+      try {
+        return JSON.stringify(arg);
+      } catch (e) {
+        return '[Circular Object]';
+      }
+    }
+    return String(arg);
+  }
+
+  function stringifyArgs(args) {
+    var parts = [];
+    for (var i = 0; i < args.length; i++) {
+      parts.push(stringifyArg(args[i]));
+    }
+    return parts.join(' ');
+  }
+
+  function getErrorDetails(err) {
+    if (err instanceof Error) {
+      return {
+        message: err.message || String(err),
+        name: err.name || 'Error',
+        stack: err.stack || null
+      };
+    }
+    try {
+      return {
+        message: typeof err === 'string' ? err : JSON.stringify(err),
+        name: 'UnknownErrorType',
+        stack: null
+      };
+    } catch (e) {
+      return {
+        message: String(err),
+        name: 'UnknownErrorType',
+        stack: null
+      };
+    }
+  }
+
+  console.log = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var message = stringifyArgs(args);
+    postToParent({
+      type: 'log',
+      level: 'log',
+      message: message,
+      timestamp: Date.now()
+    });
+    if (originalConsoleLog) {
+      originalConsoleLog.apply(console, args);
+    }
+  };
+
+  console.warn = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var message = stringifyArgs(args);
+    postToParent({
+      type: 'log',
+      level: 'warn',
+      message: message,
+      timestamp: Date.now()
+    });
+    if (originalConsoleWarn) {
+      originalConsoleWarn.apply(console, args);
+    }
+  };
+
+  console.error = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var errArg = null;
+    for (var i = 0; i < args.length; i++) {
+      if (args[i] instanceof Error || (args[i] && typeof args[i] === 'object' && 'stack' in args[i])) {
+        errArg = args[i];
+        break;
+      }
+    }
+    var first = args[0];
+    var details = getErrorDetails(errArg || first);
+    var name = first instanceof Error ? getErrorDetails(first).name : 'ConsoleLoggedError';
+    var message = args.length > 1 ? stringifyArgs(args) : details.message;
+    postToParent({
+      type: 'error',
+      source: 'CONSOLE_ERROR',
+      message: message,
+      name: name,
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+    if (originalConsoleError) {
+      originalConsoleError.apply(console, args);
+    }
+  };
+
+  window.addEventListener('error', function(event) {
+    var details = event.error ? getErrorDetails(event.error) : {
+      message: event.message || 'Script error',
+      name: 'GlobalError',
+      stack: null
+    };
+    postToParent({
+      type: 'error',
+      source: 'global',
+      message: details.message,
+      name: details.name,
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+  });
+
+  window.addEventListener('unhandledrejection', function(event) {
+    var details = getErrorDetails(event.reason);
+    postToParent({
+      type: 'error',
+      source: 'unhandledrejection',
+      message: details.message || 'Unhandled Promise Rejection',
+      name: details.name || 'UnhandledRejection',
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+  });
+
+  // 2. Prevent Scroll Chaining
+(function() {
+  if (window.__GEMINI_SCROLL_CHAINING_GUARD_INSTALLED__) {
+    return;
+  }
+  window.__GEMINI_SCROLL_CHAINING_GUARD_INSTALLED__ = true;
+
+  var SCROLL_KEYS = {
+    'ArrowUp': 1, 'ArrowDown': 1, 'ArrowLeft': 1, 'ArrowRight': 1,
+    ' ': 1, 'Spacebar': 1, 'PageUp': 1, 'PageDown': 1, 'Home': 1, 'End': 1
+  };
+  var HORIZONTAL_KEYS = { 'ArrowLeft': 1, 'ArrowRight': 1 };
+  var SPACE_KEYS = { ' ': 1, 'Spacebar': 1 };
+  var INTERACTIVE_SPACE_SELECTOR =
+    "button, a, summary, [role='button'], [role='checkbox'], [role='tab'], [role='switch'], [role='menuitem'], [role='option'], [role='radio'], [role='slider']";
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    var tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+      tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  function isInteractiveSpaceTarget(target) {
+    if (!target) return false;
+    var tagName = target.tagName;
+    if (tagName === 'BUTTON' || tagName === 'A' || tagName === 'SUMMARY') {
+      return true;
+    }
+    return typeof target.closest === 'function' && Boolean(target.closest(INTERACTIVE_SPACE_SELECTOR));
+  }
+
+  function canScroll(node, horizontal) {
+    var overflows = horizontal ? node.scrollWidth > node.clientWidth
+                               : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    var style = window.getComputedStyle(node);
+    var overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  function hasScrollableAncestor(target, horizontal) {
+    var node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    var scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS[event.key]) return;
+    if (event.defaultPrevented) return;
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (isTextEntryTarget(event.target)) return;
+    if (SPACE_KEYS[event.key] && isInteractiveSpaceTarget(event.target)) return;
+
+    var horizontal = !!HORIZONTAL_KEYS[event.key];
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(event.target, horizontal)) return;
+
+    event.preventDefault();
+  }, { passive: false });
+})();
+})();</script>
+<script data-bard-client-injected="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  var SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+  var PROTOCOL_RELATIVE_RE = /^\/\/[^/\s\\]/;
+
+  function postBlocked(href) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'blockedRelativeNavigation',
+          href: typeof href === 'string' ? href.slice(0, 200) : ''
+        },
+        '*'
+      );
+    }
+  }
+
+  function parseHttpUrl(raw) {
+    try {
+      var parsed = new URL(raw);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed;
+      }
+    } catch (err) {}
+    return null;
+  }
+
+  // SafeContentFrame runs on protocol 'blob:' with origin 'https://<hash>.scf.usercontent.goog'
+  // (or on 'https:' under unsafeDocumentWrite), so compare origin regardless of loc.protocol.
+  function isSameSandboxOriginHttpUrl(parsed) {
+    var loc = window.location;
+    return Boolean(loc && loc.origin && loc.origin !== 'null' && parsed.origin === loc.origin);
+  }
+
+  function isSameDocumentHashUrl(parsed) {
+    var loc = window.location;
+    if (!loc || !parsed.hash) {
+      return false;
+    }
+    return (
+      parsed.protocol === loc.protocol &&
+      parsed.origin === loc.origin &&
+      parsed.pathname === loc.pathname &&
+      parsed.search === loc.search
+    );
+  }
+
+  // Action-less forms and href="" resolve to the current blob: URL (plus a query string for GET),
+  // which cannot be re-fetched and lands on an error page instead of reloading the preview.
+  function isCurrentBlobDocumentUrl(parsed) {
+    var loc = window.location;
+    if (!loc || loc.protocol !== 'blob:' || parsed.protocol !== 'blob:') {
+      return false;
+    }
+    var currentHref = typeof loc.href === 'string' ? loc.href : '';
+    return parsed.href.split(/[?#]/)[0] === currentHref.split(/[?#]/)[0];
+  }
+
+  function getExternalBaseUrl() {
+    var baseEl = document.querySelector('base[href]');
+    if (!baseEl) {
+      return null;
+    }
+    var rawBase = (baseEl.getAttribute('href') || '').trim();
+    if (!rawBase) {
+      return null;
+    }
+    var candidate = PROTOCOL_RELATIVE_RE.test(rawBase) ? 'https:' + rawBase : rawBase;
+    var parsed = parseHttpUrl(candidate);
+    if (!parsed || isSameSandboxOriginHttpUrl(parsed)) {
+      return null;
+    }
+    return parsed;
+  }
+
+  function getTargetElement(target) {
+    if (!target) {
+      return null;
+    }
+    return target.nodeType === 1 ? target : target.parentElement || null;
+  }
+
+  function isPrimaryUnmodifiedClick(event) {
+    return (
+      (typeof event.button !== 'number' || event.button === 0) &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    );
+  }
+
+  function openExternalUrl(url) {
+    if (typeof window.open === 'function') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  function handleExternalOrSameOriginHttp(event, rawHref, parsed, targetAttr, forceOpenInNewTab) {
+    if (isSameDocumentHashUrl(parsed)) {
+      return;
+    }
+    if (isSameSandboxOriginHttpUrl(parsed)) {
+      event.preventDefault();
+      postBlocked(rawHref);
+      return;
+    }
+    if ((forceOpenInNewTab || targetAttr !== '_blank') && isPrimaryUnmodifiedClick(event)) {
+      event.preventDefault();
+      openExternalUrl(parsed.href);
+    }
+  }
+
+  // Bubble phase on window so guest SPA routers and document click listeners that call
+  // event.preventDefault() run before this fallback intercepts the navigation.
+  window.addEventListener('click', function(event) {
+    if (event.defaultPrevented) {
+      return;
+    }
+    var element = getTargetElement(event.target);
+    if (!element || typeof element.closest !== 'function') {
+      return;
+    }
+    var anchor = element.closest('a[href], area[href]');
+    if (!anchor || anchor.hasAttribute('download')) {
+      return;
+    }
+    var rawHref = (anchor.getAttribute('href') || '').trim();
+    // Empty href="" is a cross-document navigation to the current document (or <base href>), so it
+    // falls through to the external-base / blocked handling below instead of returning early.
+    if (rawHref.charAt(0) === '#') {
+      return;
+    }
+    var targetAttr = (anchor.getAttribute('target') || '').trim().toLowerCase();
+    var isBlob = Boolean(window.location && window.location.protocol === 'blob:');
+
+    if (PROTOCOL_RELATIVE_RE.test(rawHref)) {
+      var protoUrl = parseHttpUrl('https:' + rawHref);
+      if (protoUrl) {
+        handleExternalOrSameOriginHttp(event, rawHref, protoUrl, targetAttr, isBlob);
+      }
+      return;
+    }
+
+    if (SCHEME_RE.test(rawHref)) {
+      var scheme = rawHref.slice(0, rawHref.indexOf(':') + 1).toLowerCase();
+      if (scheme === 'file:') {
+        event.preventDefault();
+        postBlocked(rawHref);
+        return;
+      }
+      if (scheme !== 'http:' && scheme !== 'https:') {
+        return;
+      }
+      var httpUrl = parseHttpUrl(rawHref);
+      if (httpUrl) {
+        handleExternalOrSameOriginHttp(event, rawHref, httpUrl, targetAttr, false);
+      }
+      return;
+    }
+
+    var externalBase = getExternalBaseUrl();
+    if (externalBase) {
+      try {
+        var resolvedExternal = new URL(rawHref, externalBase.href);
+        if (resolvedExternal.protocol === 'http:' || resolvedExternal.protocol === 'https:') {
+          if (targetAttr !== '_blank' && isPrimaryUnmodifiedClick(event)) {
+            event.preventDefault();
+            openExternalUrl(resolvedExternal.href);
+          }
+          return;
+        }
+      } catch (err) {}
+    }
+
+    event.preventDefault();
+    postBlocked(rawHref);
+  });
+
+  // Bubble-phase submit fallback so relative/same-origin/actionless <form> submissions are blocked
+  // on browsers without Navigation API and on target="_blank" forms while preserving SPA onSubmit
+  // handlers that call event.preventDefault() and in-document method="dialog" forms.
+  window.addEventListener('submit', function(event) {
+    if (event.defaultPrevented) {
+      return;
+    }
+    var element = getTargetElement(event.target);
+    if (!element) {
+      return;
+    }
+    var form =
+      element.tagName && element.tagName.toUpperCase() === 'FORM'
+        ? element
+        : typeof element.closest === 'function'
+          ? element.closest('form')
+          : null;
+    if (!form || typeof form.getAttribute !== 'function') {
+      return;
+    }
+    var submitter = event.submitter;
+    var hasSubmitterMethod = Boolean(
+      submitter && typeof submitter.hasAttribute === 'function' && submitter.hasAttribute('formmethod')
+    );
+    var method = (
+      (hasSubmitterMethod ? submitter.getAttribute('formmethod') : form.getAttribute('method')) || ''
+    )
+      .trim()
+      .toLowerCase();
+    if (method === 'dialog') {
+      return;
+    }
+    var hasSubmitterAction = Boolean(
+      submitter && typeof submitter.hasAttribute === 'function' && submitter.hasAttribute('formaction')
+    );
+    var rawAction = (
+      (hasSubmitterAction ? submitter.getAttribute('formaction') : form.getAttribute('action')) || ''
+    ).trim();
+
+    if (PROTOCOL_RELATIVE_RE.test(rawAction)) {
+      var protoActionUrl = parseHttpUrl('https:' + rawAction);
+      if (protoActionUrl && isSameSandboxOriginHttpUrl(protoActionUrl)) {
+        event.preventDefault();
+        postBlocked(rawAction);
+      }
+      return;
+    }
+
+    if (SCHEME_RE.test(rawAction)) {
+      var actionScheme = rawAction.slice(0, rawAction.indexOf(':') + 1).toLowerCase();
+      if (actionScheme === 'file:') {
+        event.preventDefault();
+        postBlocked(rawAction);
+        return;
+      }
+      if (actionScheme !== 'http:' && actionScheme !== 'https:') {
+        return;
+      }
+      var httpActionUrl = parseHttpUrl(rawAction);
+      if (httpActionUrl && isSameSandboxOriginHttpUrl(httpActionUrl)) {
+        event.preventDefault();
+        postBlocked(rawAction);
+      }
+      return;
+    }
+
+    var externalBase = getExternalBaseUrl();
+    if (externalBase) {
+      try {
+        var resolvedAction = new URL(rawAction, externalBase.href);
+        if (
+          (resolvedAction.protocol === 'http:' || resolvedAction.protocol === 'https:') &&
+          !isSameSandboxOriginHttpUrl(resolvedAction)
+        ) {
+          return;
+        }
+      } catch (err) {}
+    }
+
+    event.preventDefault();
+    postBlocked(rawAction);
+  });
+
+  // Defense-in-depth for cross-document relative navigations that bypass click/submit (for example
+  // programmatic form.submit() or clicks whose propagation was stopped without preventDefault).
+  if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+    window.navigation.addEventListener('navigate', function(event) {
+      if (
+        event.defaultPrevented ||
+        !event.cancelable ||
+        event.hashChange ||
+        event.downloadRequest ||
+        event.navigationType === 'reload'
+      ) {
+        return;
+      }
+      var dest = event.destination;
+      if (!dest || dest.sameDocument) {
+        return;
+      }
+      var destUrl = typeof dest.url === 'string' ? dest.url.trim() : '';
+      var isBlockedDest = false;
+      if (!destUrl || destUrl === 'about:blank' || destUrl === 'about:blank#blocked') {
+        isBlockedDest = true;
+      } else {
+        try {
+          var parsedDest = new URL(destUrl);
+          if (
+            parsedDest.protocol === 'file:' ||
+            ((parsedDest.protocol === 'http:' || parsedDest.protocol === 'https:') &&
+              isSameSandboxOriginHttpUrl(parsedDest)) ||
+            isCurrentBlobDocumentUrl(parsedDest)
+          ) {
+            isBlockedDest = true;
+          }
+        } catch (err) {
+          isBlockedDest = true;
+        }
+      }
+      if (!isBlockedDest) {
+        return;
+      }
+      event.preventDefault();
+      var sourceEl = event.sourceElement;
+      var reportedHref = '';
+      if (sourceEl && typeof sourceEl.getAttribute === 'function') {
+        reportedHref = (
+          sourceEl.getAttribute('formaction') ||
+          sourceEl.getAttribute('href') ||
+          sourceEl.getAttribute('action') ||
+          ''
+        ).trim();
+        if (!reportedHref && sourceEl.form && typeof sourceEl.form.getAttribute === 'function') {
+          reportedHref = (sourceEl.form.getAttribute('action') || '').trim();
+        }
+      }
+      if (
+        !reportedHref &&
+        destUrl &&
+        destUrl.charAt(0) !== ':' &&
+        destUrl.indexOf('blob:') !== 0 &&
+        destUrl !== 'about:blank' &&
+        destUrl !== 'about:blank#blocked'
+      ) {
+        reportedHref = destUrl;
+      }
+      postBlocked(reportedHref);
+    });
+  }
+})();</script>
+<script data-bard-client-injected="true" data-gemini-inline-edit="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  document.addEventListener('input', function(event) {
+    var target = event.target;
+    if (
+      target &&
+      (target.isContentEditable === true ||
+        (typeof target.hasAttribute === 'function' && target.hasAttribute('contenteditable')))
+    ) {
+      if (!document.documentElement) {
+        return;
+      }
+      var clonedDoc = document.cloneNode(true);
+      var injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      for (var i = 0; i < injectedScripts.length; i++) {
+        if (injectedScripts[i].parentNode) {
+          injectedScripts[i].parentNode.removeChild(injectedScripts[i]);
+        }
+      }
+      window.parent.postMessage(
+        {
+          type: 'inlineEdit',
+          html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+        },
+        '*'
+      );
+    }
+  });
+})();</script>
+<script data-bard-client-injected="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  var OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"][aria-expanded="true"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (var cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    var candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (var i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (err) {}
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0;
+  }
+
+  function hasTextSelection() {
+    var selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+    return Boolean(selection) && !selection.isCollapsed && String(selection.toString()).trim().length > 0;
+  }
+
+  function isPlainEscape(event) {
+    return event.key === 'Escape' &&
+      !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+      !event.isComposing && !event.repeat && event.keyCode !== 229;
+  }
+
+  var blockedOnCapture = false;
+  window.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      blockedOnCapture =
+        hasOpenOverlay() || isNonEmptySearchInput(event.target) || hasTextSelection();
+    }
+  }, { capture: true });
+
+  window.addEventListener('keydown', function(event) {
+    if (!isPlainEscape(event) || event.defaultPrevented || blockedOnCapture) {
+      return;
+    }
+    setTimeout(function() {
+      if (event.defaultPrevented) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'escapeKey' }, '*');
+      }
+    }, 0);
+  });
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topper's Handwritten Study Notes: Matrix Multiplication in C</title>
+    <!-- Google Fonts for authentic handwriting styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&amp;family=Caveat:wght@500;600;700&amp;family=Fira+Code:wght@400;500&amp;family=Kalam:wght@300;400;700&amp;family=Patrick+Hand&amp;display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Realistic Notebook Paper & Pen Styles */
+        :root {
+            --paper-bg: #fdfbf7;
+            --line-color: #d6e4f0;
+            --margin-line: #f28b82;
+            --blue-gel: #0f3c7e;
+            --blue-gel-light: #1e56a0;
+            --red-marker: #c9182b;
+            --yellow-highlight: rgba(255, 241, 89, 0.72);
+            --green-pen: #1b6b3a;
+            --pencil-gray: #4a5568;
+        }
+
+        body {
+            background-color: #2c2a29;
+            background-image: radial-gradient(#3d3a38 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Kalam', cursive;
+            color: var(--blue-gel);
+            overflow-x: hidden;
+        }
+
+        /* Scanned Notebook Sheet Aesthetic */
+        .notebook-page {
+            background-color: var(--paper-bg);
+            /* Subtle paper grain & ruled lines */
+            background-image: 
+                linear-gradient(90deg, transparent 58px, var(--margin-line) 58px, var(--margin-line) 60px, transparent 60px),
+                repeating-linear-gradient(var(--paper-bg) 0px, var(--paper-bg) 31px, var(--line-color) 32px);
+            box-shadow: 
+                0 10px 25px rgba(0, 0, 0, 0.45),
+                inset 0 0 40px rgba(210, 195, 170, 0.25),
+                inset 12px 0 20px rgba(0, 0, 0, 0.04);
+            position: relative;
+            line-height: 32px;
+            padding-top: 32px;
+            padding-bottom: 48px;
+            border-radius: 3px 12px 12px 3px;
+            transition: transform 0.2s ease;
+        }
+
+        @media (max-width: 640px) {
+            .notebook-page {
+                background-image: 
+                    linear-gradient(90deg, transparent 34px, var(--margin-line) 34px, var(--margin-line) 36px, transparent 36px),
+                    repeating-linear-gradient(var(--paper-bg) 0px, var(--paper-bg) 31px, var(--line-color) 32px);
+            }
+        }
+
+        /* Spiral Binder Holes */
+        .binder-holes {
+            position: absolute;
+            left: 14px;
+            top: 0;
+            bottom: 0;
+            width: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            pointer-events: none;
+            padding: 25px 0;
+        }
+
+        @media (max-width: 640px) {
+            .binder-holes {
+                left: 6px;
+                width: 16px;
+            }
+        }
+
+        .hole {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2c2a29;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.6);
+        }
+
+        @media (max-width: 640px) {
+            .hole {
+                width: 12px;
+                height: 12px;
+            }
+        }
+
+        /* Red Marker Headings */
+        .red-marker {
+            font-family: 'Caveat', cursive;
+            color: var(--red-marker);
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-shadow: 0.3px 0.3px 0px rgba(201, 24, 43, 0.3);
+        }
+
+        /* Blue Gel Pen Text */
+        .blue-gel {
+            font-family: 'Kalam', cursive;
+            color: var(--blue-gel);
+            font-weight: 400;
+        }
+
+        .blue-gel-bold {
+            font-family: 'Kalam', cursive;
+            color: #082859;
+            font-weight: 700;
+        }
+
+        /* Yellow Highlighter Stroke */
+        .highlight {
+            background: linear-gradient(104deg, rgba(255,241,89,0) 0.9%, rgba(255,241,89,0.85) 2.4%, rgba(255,241,89,0.65) 5.8%, rgba(255,241,89,0.75) 93%, rgba(255,241,89,0.3) 98%, rgba(255,241,89,0) 100%);
+            padding: 0 5px;
+            border-radius: 4px;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+        }
+
+        /* Hand-drawn Rough Circle & Underline */
+        .rough-circle {
+            border: 2px solid var(--red-marker);
+            border-radius: 55% 45% 52% 48% / 48% 55% 45% 52%;
+            padding: 2px 10px;
+            display: inline-block;
+            transform: rotate(-0.8deg);
+        }
+
+        .rough-box {
+            border: 2px solid var(--blue-gel);
+            border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .red-underline {
+            border-bottom: 2.5px solid var(--red-marker);
+            border-radius: 0 0 40% 20% / 0 0 4px 2px;
+            display: inline-block;
+            padding-bottom: 1px;
+        }
+
+        .wavy-underline {
+            text-decoration: underline wavy var(--red-marker);
+            text-underline-offset: 4px;
+        }
+
+        /* Sticky Note Callouts */
+        .sticky-tip {
+            background: #fff9b1;
+            box-shadow: 2px 4px 8px rgba(0,0,0,0.15);
+            transform: rotate(-1.5deg);
+            border-left: 4px solid #f59e0b;
+            font-family: 'Patrick Hand', cursive;
+        }
+
+        .sticky-mistake {
+            background: #ffe4e6;
+            box-shadow: 2px 4px 8px rgba(0,0,0,0.15);
+            transform: rotate(1.2deg);
+            border-left: 4px solid #e11d48;
+            font-family: 'Patrick Hand', cursive;
+        }
+
+        .sticky-trick {
+            background: #dcfce7;
+            box-shadow: 2px 4px 8px rgba(0,0,0,0.15);
+            transform: rotate(-0.8deg);
+            border-left: 4px solid #16a34a;
+            font-family: 'Patrick Hand', cursive;
+        }
+
+        /* Handwritten Code Block on Ruled Paper */
+        .code-sketch {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.84rem;
+            line-height: 1.55;
+            background: rgba(235, 243, 252, 0.7);
+            border: 1.5px dashed #3b82f6;
+            border-radius: 8px 14px 6px 12px;
+            color: #0b2e63;
+            overflow-x: auto;
+        }
+
+        /* Hand-drawn Table */
+        .sketch-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.5);
+        }
+        .sketch-table th {
+            border: 2px solid #0f3c7e;
+            color: var(--red-marker);
+            font-family: 'Caveat', cursive;
+            font-size: 1.35rem;
+            padding: 4px 10px;
+            background: rgba(255, 241, 89, 0.25);
+        }
+        .sketch-table td {
+            border: 1.5px solid #4a76b8;
+            padding: 4px 10px;
+            line-height: 1.45;
+        }
+
+        /* Slight natural handwriting tilt variations */
+        .tilt-l { transform: rotate(-0.5deg); }
+        .tilt-r { transform: rotate(0.4deg); }
+
+        /* Page Number Tag */
+        .page-tag {
+            position: absolute;
+            top: 14px;
+            right: 22px;
+            border: 2px solid var(--red-marker);
+            border-radius: 50% 45% 55% 48%;
+            padding: 0 12px;
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--red-marker);
+            transform: rotate(3deg);
+        }
+
+        /* Print optimization */
+        @media print {
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .notebook-page {
+                box-shadow: none !important;
+                margin-bottom: 0 !important;
+                page-break-after: always;
+                border: 1px solid #ccc;
+            }
+        }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.absolute{position:absolute}.sticky{position:sticky}.left-1\.5{left:0.375rem}.top-0{top:0px}.top-28{top:7rem}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:0.25rem;margin-bottom:0.25rem}.my-2{margin-top:0.5rem;margin-bottom:0.5rem}.my-3{margin-top:0.75rem;margin-bottom:0.75rem}.my-4{margin-top:1rem;margin-bottom:1rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-4{margin-top:1rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-2{height:0.5rem}.h-3\.5{height:0.875rem}.h-auto{height:auto}.w-3{width:0.75rem}.w-48{width:12rem}.w-full{width:100%}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.flex-1{flex:1 1 0%}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-x-4{column-gap:1rem}.gap-y-0\.5{row-gap:0.125rem}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-12 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(3rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(3rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.rounded{border-radius:0.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-dashed{border-style:dashed}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-blue-400{--tw-border-opacity:1;border-color:rgb(96 165 250 / var(--tw-border-opacity, 1))}.border-blue-800{--tw-border-opacity:1;border-color:rgb(30 64 175 / var(--tw-border-opacity, 1))}.border-emerald-500\/60{border-color:rgb(16 185 129 / 0.6)}.border-green-400{--tw-border-opacity:1;border-color:rgb(74 222 128 / var(--tw-border-opacity, 1))}.border-red-300{--tw-border-opacity:1;border-color:rgb(252 165 165 / var(--tw-border-opacity, 1))}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113 / var(--tw-border-opacity, 1))}.border-red-600{--tw-border-opacity:1;border-color:rgb(220 38 38 / var(--tw-border-opacity, 1))}.border-red-700{--tw-border-opacity:1;border-color:rgb(185 28 28 / var(--tw-border-opacity, 1))}.border-stone-600{--tw-border-opacity:1;border-color:rgb(87 83 78 / var(--tw-border-opacity, 1))}.border-stone-700{--tw-border-opacity:1;border-color:rgb(68 64 60 / var(--tw-border-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.bg-green-50{--tw-bg-opacity:1;background-color:rgb(240 253 244 / var(--tw-bg-opacity, 1))}.bg-green-600{--tw-bg-opacity:1;background-color:rgb(22 163 74 / var(--tw-bg-opacity, 1))}.bg-red-100{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-red-500{--tw-bg-opacity:1;background-color:rgb(239 68 68 / var(--tw-bg-opacity, 1))}.bg-stone-800{--tw-bg-opacity:1;background-color:rgb(41 37 36 / var(--tw-bg-opacity, 1))}.bg-stone-900\/95{background-color:rgb(28 25 23 / 0.95)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/70{background-color:rgb(255 255 255 / 0.7)}.bg-white\/80{background-color:rgb(255 255 255 / 0.8)}.bg-yellow-100{--tw-bg-opacity:1;background-color:rgb(254 249 195 / var(--tw-bg-opacity, 1))}.bg-yellow-100\/70{background-color:rgb(254 249 195 / 0.7)}.bg-yellow-200{--tw-bg-opacity:1;background-color:rgb(254 240 138 / var(--tw-bg-opacity, 1))}.bg-yellow-50\/60{background-color:rgb(254 252 232 / 0.6)}.bg-yellow-50\/70{background-color:rgb(254 252 232 / 0.7)}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-2{padding-bottom:0.5rem}.pl-12{padding-left:3rem}.pl-5{padding-left:1.25rem}.pr-5{padding-right:1.25rem}.text-center{text-align:center}.text-right{text-align:right}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.italic{font-style:italic}.leading-5{line-height:1.25rem}.leading-6{line-height:1.5rem}.leading-tight{line-height:1.25}.tracking-wide{letter-spacing:0.025em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-blue-950{--tw-text-opacity:1;color:rgb(23 37 84 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61 / var(--tw-text-opacity, 1))}.text-green-800{--tw-text-opacity:1;color:rgb(22 101 52 / var(--tw-text-opacity, 1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.text-red-800{--tw-text-opacity:1;color:rgb(153 27 27 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-stone-100{--tw-text-opacity:1;color:rgb(245 245 244 / var(--tw-text-opacity, 1))}.text-stone-200{--tw-text-opacity:1;color:rgb(231 229 228 / var(--tw-text-opacity, 1))}.text-stone-400{--tw-text-opacity:1;color:rgb(168 162 158 / var(--tw-text-opacity, 1))}.text-stone-950{--tw-text-opacity:1;color:rgb(12 10 9 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-red-600{accent-color:#dc2626}.opacity-80{opacity:0.8}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.selection\:bg-yellow-200 *::selection{--tw-bg-opacity:1;background-color:rgb(254 240 138 / var(--tw-bg-opacity, 1))}.selection\:text-red-800 *::selection{--tw-text-opacity:1;color:rgb(153 27 27 / var(--tw-text-opacity, 1))}.selection\:bg-yellow-200::selection{--tw-bg-opacity:1;background-color:rgb(254 240 138 / var(--tw-bg-opacity, 1))}.selection\:text-red-800::selection{--tw-text-opacity:1;color:rgb(153 27 27 / var(--tw-text-opacity, 1))}.hover\:bg-amber-300:hover{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-400:hover{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.hover\:bg-red-200:hover{--tw-bg-opacity:1;background-color:rgb(254 202 202 / var(--tw-bg-opacity, 1))}.focus\:border-amber-400:focus{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}@media (min-width: 640px){.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:block{display:block}.sm\:w-72{width:18rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:pl-20{padding-left:5rem}.sm\:pr-10{padding-right:2.5rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:col-span-2{grid-column:span 2 / span 2}.md\:w-64{width:16rem}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}}</style></head>
+<body class="antialiased selection:bg-yellow-200 selection:text-red-800">
+
+    <!-- Top Floating Study Toolbar (No Print) -->
+    <header class="no-print sticky top-0 z-50 bg-stone-900/95 backdrop-blur-md border-b border-stone-700 text-stone-100 px-4 py-2.5 shadow-xl">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl">📓</span>
+                <div>
+                    <h1 class="font-bold text-sm sm:text-base tracking-wide text-amber-300" style="font-family: 'Architects Daughter', cursive;">
+                        TOPPER'S NOTEBOOK — MATRIX MULTIPLICATION IN C
+                    </h1>
+                    <p class="text-xs text-stone-400">10 Scanned Handwritten Pages • Complete 13-Part Revision Resource</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <select id="pageJump" onchange="jumpToPage(this.value)" class="bg-stone-800 text-stone-200 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 border border-stone-600 focus:outline-none focus:border-amber-400">
+                    <option value="page-1">Pg 1: Fundamentals &amp; Row-Major</option>
+                    <option value="page-2">Pg 2: Init, Print &amp; MatMul Math</option>
+                    <option value="page-3">Pg 3: 3 Nested Loops &amp; Ownership</option>
+                    <option value="page-4">Pg 4: Value vs Ptr, const &amp; uint32_t</option>
+                    <option value="page-5">Pg 5: Library Architecture &amp; Fn Pointers</option>
+                    <option value="page-6">Pg 6: RNG &amp; Dynamic Memory (malloc)</option>
+                    <option value="page-7">Pg 7: Benchmarking &amp; Compiler -O0..-O3</option>
+                    <option value="page-8">Pg 8: CPU Cache &amp; Locality of Ref</option>
+                    <option value="page-9">Pg 9: Loop Reordering (IJK → IKJ)</option>
+                    <option value="page-10">Pg 10: Stride, BLAS, Q&amp;A &amp; Checklist</option>
+                </select>
+
+                <button onclick="downloadNotebook()" class="bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <span>⬇️</span> Download Notes
+                </button>
+
+                <button onclick="window.print()" class="bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <span>🖨️</span> Print / Save PDF
+                </button>
+            </div>
+        </div>
+        <div id="downloadToast" class="hidden max-w-5xl mx-auto mt-2 bg-stone-800 border border-emerald-500/60 text-emerald-200 text-xs px-3 py-1.5 rounded-lg"></div>
+    </header>
+
+    <!-- Main Notebook Container -->
+    <main class="max-w-4xl mx-auto px-2 sm:px-6 py-8 space-y-12">
+
+        <!-- ========================================================= -->
+        <!-- PAGE 1: INTRO, OBJECTIVES & PART 1 (MATRIX FUNDAMENTALS)  -->
+        <!-- ========================================================= -->
+        <article id="page-1" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 01</div>
+
+            <!-- Margin Doodle: Cute Matrix & Coffee Cup -->
+            <div class="hidden sm:block absolute left-1.5 top-28 opacity-80" title="Study fuel!">
+                <svg width="36" height="44" viewBox="0 0 40 50" fill="none" stroke="#c9182b" stroke-width="1.8">
+                    <path d="M8 18 H28 V36 C28 40 24 42 18 42 C12 42 8 40 8 36 Z"></path>
+                    <path d="M28 22 H33 C35 22 36 24 36 27 C36 30 35 32 33 32 H28"></path>
+                    <path d="M13 13 Q11 9 14 6" stroke="#0f3c7e"></path>
+                    <path d="M21 13 Q19 9 22 6" stroke="#0f3c7e"></path>
+                </svg>
+            </div>
+
+            <!-- Notebook Title Header -->
+            <div class="border-b-2 border-red-700 pb-2 mb-4 tilt-l">
+                <div class="flex flex-wrap justify-between items-center text-sm text-red-700 font-bold">
+                    <span>SUBJECT: C PROGRAMMING | DATA STRUCTURES | COMP. ARCH</span>
+                    <span class="rough-circle text-xs">TOPPER'S NOTES ★</span>
+                </div>
+                <h1 class="red-marker text-3xl sm:text-4xl mt-1 leading-tight">
+                    MATRIX MULTIPLICATION IN C — FROM FUNDAMENTALS TO CPU CACHE OPTIMIZATION
+                </h1>
+                <p class="blue-gel text-sm italic mt-1">
+                    Focus: Memory representation, pointers, structs, fn pointers, <span class="highlight">malloc()</span>, compiler flags, CPU cache &amp; loop optimization!
+                </p>
+            </div>
+
+            <!-- Section 1: Learning Objectives -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">1. Learning Objectives (Syllabus Checklist)</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-base blue-gel">
+                    <div>✓ 1. Matrix representation in C</div>
+                    <div>✓ 8. Dynamic memory via <span class="highlight">malloc()</span></div>
+                    <div>✓ 2. 2D matrix in linear memory</div>
+                    <div>✓ 9. Benchmark with <span class="highlight">clock_gettime()</span></div>
+                    <div>✓ 3. Custom types (<span class="blue-gel-bold">typedef + struct</span>)</div>
+                    <div>✓ 10. Compiler flags (<span class="blue-gel-bold">-O0, -O1, -O2, -O3</span>)</div>
+                    <div>✓ 4. Pointer arithmetic element access</div>
+                    <div>✓ 11. CPU cache &amp; access patterns</div>
+                    <div>✓ 5. Matrix print &amp; multiplication</div>
+                    <div>✓ 12. Optimize via <span class="highlight">loop ordering</span></div>
+                    <div>✓ 6. Pass-by-value, pointers &amp; <span class="blue-gel-bold">const</span></div>
+                    <div>✓ 13. Organize into reusable C libraries</div>
+                    <div class="sm:col-span-2">✓ 7. Function pointers for generic reusable functions</div>
+                </div>
+            </section>
+
+            <!-- PART 1 -->
+            <div class="my-4 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-r">
+                    ★ PART 1 — MATRIX FUNDAMENTALS ★
+                </span>
+            </div>
+
+            <!-- Section 2 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">2. What is a Matrix?</h2>
+                <div class="flex flex-col md:flex-row gap-4 items-start">
+                    <div class="flex-1 blue-gel text-lg">
+                        <p>• Rectangular arrangement of numbers in <span class="highlight">rows</span> (horizontal) &amp; <span class="highlight">columns</span> (vertical).</p>
+                        <p>• General notation: <span class="blue-gel-bold">A<sub>m×n</sub></span> → <span class="blue-gel-bold">m</span> rows, <span class="blue-gel-bold">n</span> cols, <span class="blue-gel-bold">m×n</span> elements.</p>
+                        <p>• <span class="wavy-underline font-bold text-red-700">C uses 0-based indexing!</span></p>
+                        <div class="mt-2 grid grid-cols-2 gap-2 text-base">
+                            <div class="rough-box p-2">
+                                <span class="red-marker text-xl block">Math Matrix A (2×2):</span>
+                                <div class="font-mono text-center text-lg">
+                                    [ 1 &nbsp; 2 ]<br>
+                                    [ 3 &nbsp; 4 ]
+                                </div>
+                            </div>
+                            <div class="rough-box p-2">
+                                <span class="red-marker text-xl block">C Indexing:</span>
+                                <div class="font-mono text-sm leading-6">
+                                    1 → A[0][0] &nbsp;|&nbsp; 2 → A[0][1]<br>
+                                    3 → A[1][0] &nbsp;|&nbsp; 4 → A[1][1]
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Terminology Table -->
+                    <div class="w-full md:w-64 text-sm">
+                        <table class="sketch-table">
+                            <tbody><tr><th>Term</th><th>Meaning</th></tr>
+                            <tr><td><b>Row</b></td><td>Horizontal elements</td></tr>
+                            <tr><td><b>Column</b></td><td>Vertical elements</td></tr>
+                            <tr><td><b>Element</b></td><td>Individual value</td></tr>
+                            <tr><td><b>Dimension</b></td><td>rows × cols</td></tr>
+                            <tr><td><b>Index</b></td><td>Element position</td></tr>
+                        </tbody></table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">3. Representing a Matrix in C</h2>
+                <p class="blue-gel text-lg">C has no built-in flexible matrix type → we build a <span class="highlight">struct</span> with 3 members:</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 items-center">
+                    <pre class="code-sketch p-3">#include &lt;stdint.h&gt;
+
+typedef struct Mat {
+    uint32_t rows;  // 4 bytes
+    uint32_t cols;  // 4 bytes
+    float *data;    // ptr to elements
+} Mat;</pre>
+                    <div class="space-y-2 text-base">
+                        <p>• <span class="blue-gel-bold">Why pointer (*data)?</span> Matrix size changes at runtime (2×2=4, 100×100=10,000 floats). Pointer references a separate memory block.</p>
+                        <p>• <span class="blue-gel-bold">Why typedef?</span> Write <code class="bg-yellow-100 px-1">Mat a;</code> instead of <code class="bg-gray-100 px-1">struct Mat a;</code>. Creates a type alias only (zero extra memory).</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">4. How is a Matrix Stored in Memory? (Row-Major Order)</h2>
+                <p class="blue-gel text-lg">
+                    Math matrix is 2D, but RAM is a <span class="highlight">1D linear sequence of addresses</span>! Elements are stored consecutively <b>row by row</b> = <span class="rough-circle red-marker text-xl">Row-Major Order</span>.
+                </p>
+
+                <!-- Hand-drawn SVG Diagram: 2D to 1D Linear Memory -->
+                <div class="my-3 p-3 rough-box">
+                    <div class="text-center red-marker text-xl mb-1">Diagram: 2D Matrix → 1D Linear RAM Mapping</div>
+                    <svg viewBox="0 0 680 125" class="w-full h-auto">
+                        <!-- 2D Grid -->
+                        <text x="35" y="20" fill="#c9182b" font-family="Caveat" font-size="20" font-weight="bold">2D View (2×2)</text>
+                        <rect x="25" y="30" width="55" height="38" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="46" y="55" fill="#0f3c7e" font-family="Kalam" font-size="18" font-weight="bold">1</text>
+                        <rect x="80" y="30" width="55" height="38" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="101" y="55" fill="#0f3c7e" font-family="Kalam" font-size="18" font-weight="bold">2</text>
+                        <rect x="25" y="68" width="55" height="38" fill="#e0f2fe" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="46" y="93" fill="#0f3c7e" font-family="Kalam" font-size="18" font-weight="bold">3</text>
+                        <rect x="80" y="68" width="55" height="38" fill="#e0f2fe" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="101" y="93" fill="#0f3c7e" font-family="Kalam" font-size="18" font-weight="bold">4</text>
+
+                        <!-- Arrow -->
+                        <path d="M155 68 L235 68" stroke="#c9182b" stroke-width="2.5" marker-end="url(#arrowRed)"></path>
+                        <text x="158" y="58" fill="#c9182b" font-family="Caveat" font-size="17" font-weight="bold">Flattened!</text>
+
+                        <!-- 1D Linear Array -->
+                        <text x="340" y="20" fill="#c9182b" font-family="Caveat" font-size="20" font-weight="bold">1D Linear RAM (Row-Major)</text>
+                        <rect x="255" y="38" width="90" height="44" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="294" y="66" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">1</text>
+                        <text x="275" y="102" fill="#4a5568" font-family="Fira Code" font-size="12">Idx 0</text>
+
+                        <rect x="345" y="38" width="90" height="44" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="384" y="66" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">2</text>
+                        <text x="365" y="102" fill="#4a5568" font-family="Fira Code" font-size="12">Idx 1</text>
+
+                        <rect x="435" y="38" width="90" height="44" fill="#e0f2fe" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="474" y="66" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">3</text>
+                        <text x="455" y="102" fill="#4a5568" font-family="Fira Code" font-size="12">Idx 2</text>
+
+                        <rect x="525" y="38" width="90" height="44" fill="#e0f2fe" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="564" y="66" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">4</text>
+                        <text x="545" y="102" fill="#4a5568" font-family="Fira Code" font-size="12">Idx 3</text>
+
+                        <defs>
+                            <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#c9182b"></path>
+                            </marker>
+                        </defs>
+                    </svg>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 items-center justify-between">
+                    <div class="text-lg">
+                        <span class="red-marker text-2xl">★ Golden Formula:</span>
+                        <span class="highlight font-mono font-bold text-xl px-2 py-1 border border-red-600 rounded">
+                            Index = i * cols + j
+                        </span>
+                        <span class="block text-base mt-1">Access: <code class="blue-gel-bold">m.data[i * m.cols + j]</code> (Example: 2×3 matrix, row 1, col 2 → 1×3+2 = <b>Index 5</b>).</span>
+                    </div>
+                    <div class="sticky-tip p-2.5 text-sm sm:w-72">
+                        <b class="text-amber-800">💡 INTERVIEW POINT:</b> Why multiply by <code>cols</code> instead of <code>rows</code>? Because jumping to the next row requires skipping all elements in the current row (length = <code>cols</code>)!
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 2: PART 2 - INIT, PRINT & MATRIX MULTIPLICATION MATH -->
+        <!-- ========================================================= -->
+        <article id="page-2" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 02</div>
+
+            <div class="my-2 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-l">
+                    ★ PART 2 — MATRIX IMPLEMENTATION IN C ★
+                </span>
+            </div>
+
+            <!-- Section 5 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">5. Initializing a Matrix &amp; Compound Literals</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <p class="blue-gel font-bold">Method A: Named Array</p>
+                        <pre class="code-sketch p-2.5">float values[] = {1, 2, 3, 4};
+Mat a = { .rows = 2, .cols = 2, .data = values };
+
+// Zero matrix:
+float z[4] = {0};</pre>
+                    </div>
+                    <div>
+                        <p class="blue-gel font-bold">Method B: Compound Literal <span class="highlight">(type){vals}</span></p>
+                        <pre class="code-sketch p-2.5">Mat a = {
+    .rows = 2, .cols = 2,
+    .data = (float[]){1, 2, 3, 4}
+};</pre>
+                    </div>
+                </div>
+                <div class="sticky-mistake p-2.5 mt-2 text-sm">
+                    <b class="text-rose-700">⚠️ COMMON MISTAKE (Lifetime Warning!):</b> At file scope, a compound literal has <i>static</i> storage duration; inside a block/function, it has <i>automatic</i> lifetime and dies when the block exits! Never return or keep a pointer to a block-scope compound literal!
+                </div>
+            </section>
+
+            <!-- Section 6 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">6. Printing a Matrix (<code>mat_print</code>)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <pre class="code-sketch p-3">#include &lt;stdio.h&gt;
+
+void mat_print(Mat m) {
+    for (uint32_t i = 0; i &lt; m.rows; i++) {
+        for (uint32_t j = 0; j &lt; m.cols; j++) {
+            printf("%6.2f ", m.data[i * m.cols + j]);
+        }
+        printf("\n");
+    }
+}</pre>
+                    <div class="space-y-1.5 text-base">
+                        <p>• <span class="blue-gel-bold">Outer loop (i):</span> iterates over rows.</p>
+                        <p>• <span class="blue-gel-bold">Inner loop (j):</span> iterates over columns.</p>
+                        <p>• <span class="highlight"><code>%6.2f</code> format:</span> minimum 6 chars wide, 2 decimal places → aligns columns neatly!</p>
+                        <div class="rough-box p-2 font-mono text-sm">
+                            Output: &nbsp; 1.00 &nbsp; 2.00<br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 30.00 &nbsp; 4.00
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 7 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">7. Understanding Matrix Multiplication</h2>
+                <div class="flex flex-wrap gap-4 items-center justify-between bg-yellow-50/70 p-3 rounded-lg border border-amber-300 mb-3">
+                    <div>
+                        <span class="red-marker text-xl block">Compatibility Rule:</span>
+                        <span class="highlight font-bold text-lg">Cols of A == Rows of B</span>
+                        <p class="text-base">If <b>A<sub>m×n</sub></b> × <b>B<sub>n×p</sub></b> → Result is <b>C<sub>m×p</sub></b> (Inner dims match!)</p>
+                    </div>
+                    <div class="rough-circle bg-white">
+                        <span class="red-marker text-xl">Formula:</span>
+                        <span class="font-mono font-bold text-lg">C<sub>ij</sub> = Σ<sub>k=0..n-1</sub> A<sub>ik</sub> · B<sub>kj</sub></span>
+                    </div>
+                </div>
+
+                <!-- Step-by-Step Worked Example Diagram -->
+                <div class="rough-box p-3">
+                    <span class="red-marker text-xl block mb-1">Step-by-Step Worked Example:</span>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <div class="font-mono text-base space-y-1">
+                            <div>A = [ 1  2 ] &nbsp;&nbsp;&nbsp; B = [ 4  3 ]</div>
+                            <div>&nbsp;&nbsp;&nbsp;&nbsp;[ 3  4 ] &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[ 2  1 ]</div>
+                            <hr class="border-dashed border-blue-400 my-1">
+                            <div>• C<sub>00</sub> = (1×4) + (2×2) = 4 + 4 = <span class="highlight font-bold">8</span></div>
+                            <div>• C<sub>01</sub> = (1×3) + (2×1) = 3 + 2 = <span class="highlight font-bold">5</span></div>
+                            <div>• C<sub>10</sub> = (3×4) + (4×2) = 12 + 8 = <span class="highlight font-bold">20</span></div>
+                            <div>• C<sub>11</sub> = (3×3) + (4×1) = 9 + 4 = <span class="highlight font-bold">13</span></div>
+                        </div>
+                        <div class="text-center">
+                            <div class="inline-block border-2 border-red-600 rounded-xl p-3 bg-yellow-100/70">
+                                <span class="red-marker text-xl block">Final Answer C:</span>
+                                <span class="font-mono font-bold text-2xl text-blue-950">
+                                    [ &nbsp;8 &nbsp; 5 ]<br>
+                                    [ 20 &nbsp;13 ]
+                                </span>
+                            </div>
+                            <p class="text-sm mt-1">1. Pick row <i>i</i> of A → 2. Pick col <i>j</i> of B → 3. Dot product!</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 3: 3 NESTED LOOPS & PART 3 (MEMORY OWNERSHIP)        -->
+        <!-- ========================================================= -->
+        <article id="page-3" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 03</div>
+
+            <!-- Section 8 -->
+            <section class="mb-6">
+                <h2 class="red-marker text-2xl red-underline mb-2">8. The Three Nested Loops (Basic Implementation)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3 text-base">
+                    <div class="rough-box p-2 text-center"><b class="red-marker text-xl">Loop i:</b> Selects row of A (0 .. C.rows-1)</div>
+                    <div class="rough-box p-2 text-center"><b class="red-marker text-xl">Loop j:</b> Selects col of B (0 .. C.cols-1)</div>
+                    <div class="rough-box p-2 text-center"><b class="red-marker text-xl">Loop k:</b> Dot product sum (0 .. A.cols-1)</div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <pre class="code-sketch p-3">void mat_mul(Mat C, Mat A, Mat B) {
+    for (uint32_t i = 0; i &lt; C.rows; i++) {
+        for (uint32_t j = 0; j &lt; C.cols; j++) {
+            C.data[i * C.cols + j] = 0; // Reset!
+            for (uint32_t k = 0; k &lt; A.cols; k++) {
+                C.data[i * C.cols + j] +=
+                    A.data[i * A.cols + k] *
+                    B.data[k * B.cols + j];
+            }
+        }
+    }
+}</pre>
+                    <div class="space-y-2 text-base">
+                        <div class="rough-box p-2.5">
+                            <span class="red-marker text-xl block">Index Mapping in 1D RAM:</span>
+                            <ul class="font-mono text-sm space-y-1">
+                                <li>• Output C[i][j] → <span class="highlight">i * C.cols + j</span></li>
+                                <li>• Matrix A[i][k] → <span class="highlight">i * A.cols + k</span></li>
+                                <li>• Matrix B[k][j] → <span class="highlight">k * B.cols + j</span></li>
+                            </ul>
+                        </div>
+                        <div class="sticky-tip p-2.5 text-sm">
+                            <b>Why set <code>C[i][j] = 0</code> first?</b> Because we use <code>+=</code> accumulation! Without resetting to 0, old/garbage values corrupt the sum.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="my-4 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-r">
+                    ★ PART 3 — MEMORY MANAGEMENT &amp; C STRUCTURES ★
+                </span>
+            </div>
+
+            <!-- Section 9 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">9. Memory Ownership &amp; Non-Owning Views</h2>
+                <p class="blue-gel text-lg">
+                    Crucial design decision: <code>Mat</code> <span class="highlight">does NOT own the memory</span> of its elements — it is a lightweight <span class="rough-circle red-marker text-xl">Non-Owning View</span>!
+                </p>
+
+                <!-- Hand-drawn Ownership SVG -->
+                <div class="my-3 p-3 rough-box">
+                    <svg viewBox="0 0 650 130" class="w-full h-auto">
+                        <!-- Mat struct box -->
+                        <rect x="20" y="20" width="190" height="90" rx="8" fill="#e0f2fe" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="55" y="42" fill="#c9182b" font-family="Caveat" font-size="20" font-weight="bold">Mat a (16 bytes)</text>
+                        <text x="35" y="64" fill="#0f3c7e" font-family="Fira Code" font-size="13">rows = 2</text>
+                        <text x="35" y="82" fill="#0f3c7e" font-family="Fira Code" font-size="13">cols = 2</text>
+                        <text x="35" y="100" fill="#c9182b" font-family="Fira Code" font-size="13" font-weight="bold">data = 0x1000 ──┐</text>
+
+                        <!-- Arrow to array -->
+                        <path d="M210 95 L310 65" stroke="#c9182b" stroke-width="2.5" marker-end="url(#arrowRed2)"></path>
+                        <text x="215" y="62" fill="#c9182b" font-family="Caveat" font-size="17" font-weight="bold">Points to</text>
+
+                        <!-- Owner array -->
+                        <text x="325" y="25" fill="#1b6b3a" font-family="Caveat" font-size="20" font-weight="bold">Actual Owner: float values[] (0x1000)</text>
+                        <rect x="325" y="38" width="70" height="45" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="354" y="67" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">1</text>
+                        <rect x="395" y="38" width="70" height="45" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="424" y="67" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">2</text>
+                        <rect x="465" y="38" width="70" height="45" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="494" y="67" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">3</text>
+                        <rect x="535" y="38" width="70" height="45" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="564" y="67" fill="#0f3c7e" font-family="Kalam" font-size="20" font-weight="bold">4</text>
+                        <text x="325" y="106" fill="#4a5568" font-family="Kalam" font-size="15">Multiple views can share this same buffer!</text>
+
+                        <defs>
+                            <marker id="arrowRed2" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#c9182b"></path>
+                            </marker>
+                        </defs>
+                    </svg>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
+                    <div>
+                        <span class="blue-gel-bold text-green-800">5 Advantages of Non-Owning View:</span>
+                        <ul class="list-disc pl-5 space-y-0.5">
+                            <li>Struct stays tiny (16 bytes).</li>
+                            <li>Memory allocation decoupled from math.</li>
+                            <li>Works with stack arrays, <code>malloc()</code>, or arenas.</li>
+                            <li>Multiple views can slice/share same memory.</li>
+                            <li>Library doesn't manage heap internals.</li>
+                        </ul>
+                    </div>
+                    <div class="sticky-mistake p-3 text-sm">
+                        <b class="text-rose-700">🚨 DANGLING POINTER TRAP (Embedded Interview Q!):</b>
+                        <pre class="font-mono text-xs bg-white/70 p-1.5 rounded my-1">float *get_data(void) {
+    float data[4] = {1, 2, 3, 4};
+    return data; // ❌ BUG! Local dies on return!
+}</pre>
+                        Returning address of automatic local array = <b>Dangling Pointer</b>!
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 4: VALUE VS POINTER, CONST & UINT32_T VS SIZE_T      -->
+        <!-- ========================================================= -->
+        <article id="page-4" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 04</div>
+
+            <!-- Section 10 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">10. Passing Struct by Value vs Passing by Pointer</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
+                    <div class="rough-box p-3">
+                        <span class="red-marker text-xl">1. Pass by Value: <code>void mat_print(Mat m)</code></span>
+                        <p>• Copies only the 16-byte struct (<code>rows</code>, <code>cols</code>, <code>data</code> ptr).</p>
+                        <p>• <span class="highlight">Actual float array is NOT copied!</span></p>
+                        <p>• Clean dot syntax: <code>m.rows</code>, <code>m.data</code>.</p>
+                    </div>
+                    <div class="rough-box p-3">
+                        <span class="red-marker text-xl">2. Pass by Pointer: <code>void mat_print(Mat *m)</code></span>
+                        <p>• Passes 8-byte address of struct (on 64-bit ABI).</p>
+                        <p>• Arrow syntax: <code>m-&gt;rows</code>, <code>m-&gt;data</code>.</p>
+                        <p>• Use when: struct is large, function modifies struct metadata, or <code>NULL</code> is needed.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 11 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">11. Trap: Understanding <code>const</code> with Pointers!</h2>
+                <p class="blue-gel text-lg">
+                    <code>void example(const Mat a) { a.data[0] = 42; }</code> → <span class="highlight font-bold">VALID C! Why?!</span>
+                    Because <code>const Mat a</code> makes the <i>pointer</i> <code>a.data</code> read-only, NOT the floats it points to!
+                </p>
+                <table class="sketch-table mt-2 text-base">
+                    <tbody><tr>
+                        <th>Declaration</th>
+                        <th>Can change pointer?</th>
+                        <th>Can modify floats via pointer?</th>
+                    </tr>
+                    <tr>
+                        <td><code>const float *p</code></td>
+                        <td class="text-green-700 font-bold">YES</td>
+                        <td class="text-red-700 font-bold">NO (Protects matrix data!)</td>
+                    </tr>
+                    <tr>
+                        <td><code>float * const p</code></td>
+                        <td class="text-red-700 font-bold">NO</td>
+                        <td class="text-green-700 font-bold">YES (What <code>const Mat</code> does)</td>
+                    </tr>
+                    <tr>
+                        <td><code>const float * const p</code></td>
+                        <td class="text-red-700 font-bold">NO</td>
+                        <td class="text-red-700 font-bold">NO (Both locked)</td>
+                    </tr>
+                </tbody></table>
+            </section>
+
+            <!-- Section 12 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">12. Why <code>uint32_t</code> instead of <code>size_t</code>?</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div class="space-y-2 text-base">
+                        <p>• On a 64-bit machine, <code>size_t</code> is <b>8 bytes</b>, whereas <code>uint32_t</code> is <b>4 bytes</b>.</p>
+                        <p>• Using <code>uint32_t</code> shrinks struct size by <span class="highlight">33% (24B → 16B)</span>, fitting neatly into two 64-bit registers!</p>
+                        <p>• Range of <code>uint32_t</code>: 0 to 2<sup>32</sup>−1 (~4.29 billion), though actual size is limited by RAM, max object size, and integer overflow.</p>
+                    </div>
+                    <div class="rough-box p-3 text-sm font-mono">
+                        <div class="red-marker text-lg mb-1">64-bit Struct Size Comparison:</div>
+                        <div class="mb-2 p-1.5 bg-red-50 border border-red-300 rounded">
+                            <b>With size_t:</b> 8B + 8B + 8B = <span class="text-red-700 font-bold">24 Bytes</span>
+                        </div>
+                        <div class="p-1.5 bg-green-50 border border-green-400 rounded">
+                            <b>With uint32_t:</b> 4B + 4B + 8B = <span class="text-green-800 font-bold">16 Bytes!</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 5: PART 4 (LIBRARY) & PART 5 (FUNCTION POINTERS)     -->
+        <!-- ========================================================= -->
+        <article id="page-5" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 05</div>
+
+            <div class="my-2 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-l">
+                    ★ PART 4 — ORGANIZING CODE INTO A LIBRARY ★
+                </span>
+            </div>
+
+            <!-- Sections 13, 14, 15 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">13–15. Modular Project Layout, Header Guards &amp; Naming</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+                    <pre class="code-sketch p-2.5 text-xs">matrix_project/
+├── Makefile
+└── src/
+    ├── main.c
+    ├── mat/
+    │   ├── mat.h
+    │   └── mat.c
+    └── rng/
+        ├── rng.h
+        └── rng.c</pre>
+                    <pre class="code-sketch p-2.5 text-xs md:col-span-2">// mat.h (Public Interface + Include Guard)
+#ifndef MAT_H
+#define MAT_H
+#include &lt;stdint.h&gt;
+
+typedef struct Mat {
+    uint32_t rows, cols;
+    float *data;
+} Mat;
+
+void mat_print(Mat m);
+void mat_mul(Mat C, Mat A, Mat B);
+void mat_fun(Mat m, float (*f)(void));
+#endif</pre>
+                </div>
+                <p class="blue-gel text-base mt-2">
+                    • <span class="blue-gel-bold">Include guards (<code>#ifndef MAT_H</code>):</span> prevent duplicate declarations on multiple includes.<br>
+                    • <span class="blue-gel-bold">Prefix convention (<code>mat_</code>):</span> C lacks namespaces; prefixes (like <code>gpio_init</code>, <code>mat_mul</code>) avoid symbol collisions.
+                </p>
+            </section>
+
+            <div class="my-3 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-r">
+                    ★ PART 5 — FUNCTION POINTERS &amp; GENERIC OPS ★
+                </span>
+            </div>
+
+            <!-- Sections 16 & 17 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">16–17. Function Pointers &amp; <code>mat_fun()</code> (Dependency Injection)</h2>
+                <p class="blue-gel text-lg">
+                    A <span class="highlight">function pointer</span> stores the memory address of executable code:
+                    <code class="font-bold bg-yellow-100 px-2 rounded border border-blue-800">float (*f)(void)</code> → <i>"f is a pointer to a function taking void &amp; returning float"</i>.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 items-center">
+                    <pre class="code-sketch p-3">// Single flat loop over N = rows * cols!
+void mat_fun(Mat m, float (*f)(void)) {
+    for (uint32_t i = 0; i &lt; m.rows * m.cols; i++) {
+        m.data[i] = f();
+    }
+}
+
+// Usage examples:
+mat_fun(a, random_uniform);
+mat_fun(a, random_normal);
+mat_fun(a, generate_constant);</pre>
+
+                    <!-- SVG Architecture Diagram -->
+                    <div class="rough-box p-2.5">
+                        <div class="red-marker text-lg text-center">Bring-Your-Own-Function Architecture</div>
+                        <svg viewBox="0 0 320 140" class="w-full h-auto">
+                            <rect x="10" y="10" width="115" height="30" rx="6" fill="#fff9b1" stroke="#0f3c7e" stroke-width="1.5"></rect>
+                            <text x="18" y="30" fill="#0f3c7e" font-family="Fira Code" font-size="11">random_uniform()</text>
+
+                            <rect x="10" y="52" width="115" height="30" rx="6" fill="#fff9b1" stroke="#0f3c7e" stroke-width="1.5"></rect>
+                            <text x="18" y="72" fill="#0f3c7e" font-family="Fira Code" font-size="11">random_normal()</text>
+
+                            <rect x="10" y="94" width="115" height="30" rx="6" fill="#fff9b1" stroke="#0f3c7e" stroke-width="1.5"></rect>
+                            <text x="18" y="114" fill="#0f3c7e" font-family="Fira Code" font-size="11">gen_constant()</text>
+
+                            <path d="M125 25 L175 62" stroke="#c9182b" stroke-width="1.8" marker-end="url(#arrowRed3)"></path>
+                            <path d="M125 67 L175 67" stroke="#c9182b" stroke-width="1.8" marker-end="url(#arrowRed3)"></path>
+                            <path d="M125 109 L175 72" stroke="#c9182b" stroke-width="1.8" marker-end="url(#arrowRed3)"></path>
+
+                            <rect x="180" y="35" width="130" height="65" rx="10" fill="#e0f2fe" stroke="#c9182b" stroke-width="2"></rect>
+                            <text x="210" y="60" fill="#c9182b" font-family="Caveat" font-size="20" font-weight="bold">mat_fun()</text>
+                            <text x="190" y="80" fill="#0f3c7e" font-family="Kalam" font-size="12">Zero RNG coupling!</text>
+
+                            <defs>
+                                <marker id="arrowRed3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                                    <path d="M0,0 L0,6 L8,3 z" fill="#c9182b"></path>
+                                </marker>
+                            </defs>
+                        </svg>
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 6: RNG DISTRIBUTIONS & PART 6 (DYNAMIC MEMORY MALLOC)-->
+        <!-- ========================================================= -->
+        <article id="page-6" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 06</div>
+
+            <!-- Section 18 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">18. Uniform vs Normal Distribution</h2>
+                <table class="sketch-table text-base">
+                    <tbody><tr>
+                        <th>Property</th>
+                        <th>Uniform Distribution U(0,1)</th>
+                        <th>Standard Normal N(0,1)</th>
+                    </tr>
+                    <tr>
+                        <td><b>Shape &amp; Range</b></td>
+                        <td>Flat equal density in <code>[0, 1]</code></td>
+                        <td>Bell-shaped; negative &amp; positive values</td>
+                    </tr>
+                    <tr>
+                        <td><b>Mean &amp; Std Dev</b></td>
+                        <td>Mean = 0.5</td>
+                        <td>Mean = 0, Std Dev = 1</td>
+                    </tr>
+                    <tr>
+                        <td><b>C Snippet / Use</b></td>
+                        <td><code>(float)rand() / RAND_MAX</code> (seed with <code>srand()</code>)</td>
+                        <td>Neural network weights (usually scaled via Xavier/He)</td>
+                    </tr>
+                </tbody></table>
+            </section>
+
+            <div class="my-3 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-l">
+                    ★ PART 6 — DYNAMIC MEMORY ALLOCATION (HEAP) ★
+                </span>
+            </div>
+
+            <!-- Sections 19 & 20 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">19–20. Why Stack Fails &amp; Single-Block <code>malloc()</code></h2>
+                <p class="blue-gel text-lg">
+                    For a <b>1024 × 1024</b> matrix: 1,048,576 floats × 4B = <b>4 MiB per matrix</b> → 3 matrices = <span class="highlight">12 MiB</span>! Allocating on the stack causes <b>Stack Overflow</b> → allocate on the <b>Heap</b>!
+                </p>
+
+                <!-- Contiguous 3-Matrix Allocation Diagram -->
+                <div class="my-3 p-3 rough-box">
+                    <div class="red-marker text-xl mb-1">Genius Trick: 1 Single <code>malloc()</code> Sliced into 3 Matrices!</div>
+                    <svg viewBox="0 0 660 95" class="w-full h-auto">
+                        <rect x="20" y="25" width="205" height="42" fill="#fff9b1" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="85" y="51" fill="#0f3c7e" font-family="Kalam" font-size="17" font-weight="bold">Matrix A (N²)</text>
+                        <text x="20" y="84" fill="#c9182b" font-family="Fira Code" font-size="11">a.data = mat_data</text>
+
+                        <rect x="225" y="25" width="205" height="42" fill="#e0f2fe" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="290" y="51" fill="#0f3c7e" font-family="Kalam" font-size="17" font-weight="bold">Matrix B (N²)</text>
+                        <text x="228" y="84" fill="#c9182b" font-family="Fira Code" font-size="11">b.data = mat_data + N²</text>
+
+                        <rect x="430" y="25" width="205" height="42" fill="#dcfce7" stroke="#0f3c7e" stroke-width="2"></rect>
+                        <text x="495" y="51" fill="#0f3c7e" font-family="Kalam" font-size="17" font-weight="bold">Matrix C (N²)</text>
+                        <text x="433" y="84" fill="#c9182b" font-family="Fira Code" font-size="11">c.data = mat_data + 2*N²</text>
+                    </svg>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <pre class="code-sketch p-3">#define MAT_SIZE 1024
+size_t count = 3U * MAT_SIZE * MAT_SIZE;
+float *mat_data = malloc(count * sizeof(float));
+if (mat_data == NULL) return 1; // Always check!
+
+Mat a = { MAT_SIZE, MAT_SIZE, mat_data };
+Mat b = { MAT_SIZE, MAT_SIZE, mat_data + MAT_SIZE*MAT_SIZE };
+Mat c = { MAT_SIZE, MAT_SIZE, mat_data + 2*MAT_SIZE*MAT_SIZE };
+
+free(mat_data); // Free ONLY ONCE!
+mat_data = NULL;</pre>
+
+                    <div class="space-y-2 text-base">
+                        <div class="sticky-trick p-2.5 text-sm">
+                            <b>🧠 MEMORY TRICK (Pointer Arithmetic):</b><br>
+                            For <code>float *ptr</code>, <code>ptr + 1</code> jumps by <code>sizeof(float)</code> (<b>4 bytes</b>), NOT 1 byte! So <code>mat_data + N*N</code> jumps cleanly to the next matrix!
+                        </div>
+                        <div class="sticky-mistake p-2.5 text-sm">
+                            <b>⚠️ NEVER DO THIS:</b> Do NOT call <code>free(a.data)</code>, <code>free(b.data)</code>, <code>free(c.data)</code> separately! Call <code>free(mat_data)</code> once. (Embedded systems prefer static/pool allocation to avoid fragmentation).
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 7: PART 7 - BENCHMARKING & COMPILER OPTIMIZATION     -->
+        <!-- ========================================================= -->
+        <article id="page-7" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 07</div>
+
+            <div class="my-2 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-r">
+                    ★ PART 7 — BENCHMARKING &amp; COMPILER OPTIMIZATION ★
+                </span>
+            </div>
+
+            <!-- Section 21 & 22 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">21–22. High-Resolution Timing with <code>clock_gettime()</code></h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <pre class="code-sketch p-3">#include &lt;time.h&gt;
+
+struct timespec start, end;
+clock_gettime(CLOCK_MONOTONIC, &amp;start);
+mat_mul(c, a, b);
+clock_gettime(CLOCK_MONOTONIC, &amp;end);
+
+double sec = (end.tv_sec - start.tv_sec) +
+             (end.tv_nsec - start.tv_nsec) / 1e9;</pre>
+
+                    <div class="space-y-2 text-base">
+                        <p>• <span class="highlight">Why <code>CLOCK_MONOTONIC</code>?</span> Never jumps backwards if system wall-clock syncs (NTP) or changes.</p>
+                        <p>• <code>1 second = 1,000,000,000 (10<sup>9</sup>) nanoseconds</code>.</p>
+                        <p>• <span class="blue-gel-bold">Best-of-8 Strategy:</span> Run 8 times and take minimum <code>duration_ns</code> to filter OS background jitter (also do warm-up runs &amp; avoid dead-code elimination).</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 23 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">23. GCC Compiler Optimization Levels (<code>-O0</code> to <code>-O3</code>)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <table class="sketch-table text-base">
+                        <tbody><tr>
+                            <th>Flag</th>
+                            <th>Behavior</th>
+                            <th>512×512 Time</th>
+                        </tr>
+                        <tr>
+                            <td><code>-O0</code></td>
+                            <td>No optimization (best for debugging)</td>
+                            <td class="text-red-700 font-bold">0.500 s</td>
+                        </tr>
+                        <tr>
+                            <td><code>-O1</code></td>
+                            <td>Basic optimizations (3.2× faster!)</td>
+                            <td class="highlight font-bold">0.154 s</td>
+                        </tr>
+                        <tr>
+                            <td><code>-O2</code></td>
+                            <td>Extensive (standard release flag)</td>
+                            <td class="font-bold">0.154 s</td>
+                        </tr>
+                        <tr>
+                            <td><code>-O3</code></td>
+                            <td>Aggressive (unrolling/SIMD; not always faster)</td>
+                            <td class="font-bold">0.154 s</td>
+                        </tr>
+                    </tbody></table>
+
+                    <div class="space-y-2">
+                        <div class="sticky-mistake p-3 text-sm">
+                            <b class="text-rose-700">🐞 DEBUGGING LESSON FROM TRANSCRIPT:</b><br>
+                            Recompiling only <code>main.c</code> with <code>-O2</code> will NOT optimize an already-compiled <code>mat.o</code>! Always run a <b>clean rebuild</b> when changing optimization flags.
+                        </div>
+                        <p class="blue-gel text-base">
+                            <b>Notice:</b> <code>-O1</code>, <code>-O2</code>, and <code>-O3</code> all hit a wall at <b>0.154s</b>! Why can't the compiler fix it further? <span class="red-marker text-xl">Because of CPU Cache Misses! →</span>
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 8: PART 8 - CPU CACHE & LOCALITY OF REFERENCE        -->
+        <!-- ========================================================= -->
+        <article id="page-8" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 08</div>
+
+            <div class="my-2 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-l">
+                    ★ PART 8 — CPU CACHE &amp; MEMORY ACCESS PATTERNS ★
+                </span>
+            </div>
+
+            <!-- Section 24 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">24. CPU Memory Hierarchy &amp; Cache Lines</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <!-- Hand-drawn Pyramid SVG -->
+                    <div class="rough-box p-2">
+                        <svg viewBox="0 0 340 165" class="w-full h-auto">
+                            <polygon points="170,10 130,38 210,38" fill="#ffe4e6" stroke="#c9182b" stroke-width="1.8"></polygon>
+                            <text x="148" y="33" fill="#c9182b" font-family="Kalam" font-size="11" font-weight="bold">Registers</text>
+
+                            <polygon points="130,38 100,66 240,66 210,38" fill="#fff9b1" stroke="#0f3c7e" stroke-width="1.8"></polygon>
+                            <text x="143" y="57" fill="#0f3c7e" font-family="Kalam" font-size="12" font-weight="bold">L1 Cache</text>
+
+                            <polygon points="100,66 70,94 270,94 240,66" fill="#e0f2fe" stroke="#0f3c7e" stroke-width="1.8"></polygon>
+                            <text x="143" y="85" fill="#0f3c7e" font-family="Kalam" font-size="12" font-weight="bold">L2 Cache</text>
+
+                            <polygon points="70,94 40,122 300,122 270,94" fill="#dcfce7" stroke="#0f3c7e" stroke-width="1.8"></polygon>
+                            <text x="122" y="113" fill="#0f3c7e" font-family="Kalam" font-size="12" font-weight="bold">L3 Cache (Shared)</text>
+
+                            <polygon points="40,122 10,152 330,152 300,122" fill="#f3f4f6" stroke="#0f3c7e" stroke-width="1.8"></polygon>
+                            <text x="108" y="142" fill="#c9182b" font-family="Kalam" font-size="13" font-weight="bold">Main Memory (RAM - Slow!)</text>
+
+                            <text x="8" y="25" fill="#1b6b3a" font-family="Caveat" font-size="15" font-weight="bold">↑ Fastest / Tiny</text>
+                            <text x="242" y="25" fill="#c9182b" font-family="Caveat" font-size="15" font-weight="bold">↓ Slowest / Huge</text>
+                        </svg>
+                    </div>
+
+                    <div class="space-y-2 text-base">
+                        <p>• RAM is orders of magnitude slower than CPU registers.</p>
+                        <p>• <span class="highlight font-bold">Cache Line (typically 64 Bytes):</span> When CPU reads 1 float (4B), hardware fetches a full 64-byte block = <span class="rough-circle red-marker text-xl">16 consecutive floats</span>!</p>
+                        <p>• Reading adjacent floats gives "free" cache hits!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 25 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">25. Locality of Reference (Exam Favorite!)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
+                    <div class="rough-box p-3">
+                        <span class="red-marker text-xl block">1. Spatial Locality ("Nearby")</span>
+                        <p>Accessing memory location <i>X</i> means nearby addresses (<i>X+1, X+2...</i>) will likely be accessed soon.</p>
+                        <code class="text-xs bg-yellow-100 px-1">sum += data[i]; // Sequential = GREAT!</code>
+                    </div>
+                    <div class="rough-box p-3">
+                        <span class="red-marker text-xl block">2. Temporal Locality ("Recently Used")</span>
+                        <p>Accessing memory location <i>X</i> means <i>X</i> itself will likely be accessed again very soon while still in cache.</p>
+                        <code class="text-xs bg-yellow-100 px-1">sum += data[0]; // Reused = GREAT!</code>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 26 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">26. Why Original <code>IJK</code> Loop Order is Slow!</h2>
+                <p class="blue-gel text-lg">
+                    In <code>IJK</code>, the innermost loop increments <b><code>k</code></b>:
+                    <code>C[i*cols + j] += A[i*cols + k] * B[k*cols + j]</code>
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 items-center">
+                    <div class="space-y-1.5 text-base">
+                        <p>• <b>Matrix A:</b> <code>i*cols + k</code> moves across row (+4 bytes) → <span class="text-green-700 font-bold">Sequential (Good)</span>.</p>
+                        <p>• <b>Matrix B:</b> <code>k*cols + j</code> jumps down column by <code>B.cols</code>! For 512 cols: <code>512 × 4B = 2048 Bytes</code> per step! → <span class="text-red-700 font-bold">Strided Access (Cache Thrashing!)</span></p>
+                        <p>• CPU fetches 16 floats per cache line, uses <b>only 1</b>, and discards the other 15!</p>
+                    </div>
+                    <!-- Strided Access Visual -->
+                    <div class="rough-box p-2.5 text-center">
+                        <span class="red-marker text-lg block">Matrix B Traversal in IJK (Column-wise Jump!)</span>
+                        <div class="font-mono text-sm mt-1">
+                            [ <span class="bg-yellow-200 px-1 font-bold">B00</span> &nbsp; B01 &nbsp; B02 ... B0,511 ] ← Cache Line 1 (15 wasted!)<br>
+                            &nbsp;&nbsp;↓ (+2048 Bytes stride!)<br>
+                            [ <span class="bg-yellow-200 px-1 font-bold">B10</span> &nbsp; B11 &nbsp; B12 ... B1,511 ] ← Cache Line 2 (15 wasted!)
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 9: LOOP REORDERING (IJK -> IKJ) & 6 PERMUTATIONS     -->
+        <!-- ========================================================= -->
+        <article id="page-9" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 09</div>
+
+            <!-- Sections 27, 28, 29 -->
+            <section class="mb-5">
+                <h2 class="red-marker text-2xl red-underline mb-2">27–29. Cache Optimization: Swap Loops from <code>IJK</code> → <code>IKJ</code>!</h2>
+                <p class="blue-gel text-lg">
+                    Simply swapping the inner two loops (<code>j</code> and <code>k</code>) keeps the exact same mathematical sum, while transforming memory access into <span class="highlight">100% sequential row traversal</span>!
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 items-center">
+                    <pre class="code-sketch p-3">#include &lt;string.h&gt;
+
+void mat_mul(Mat C, Mat A, Mat B) {
+    // Must zero whole C upfront!
+    memset(C.data, 0, C.rows * C.cols * sizeof(float));
+
+    for (uint32_t i = 0; i &lt; C.rows; i++) {
+        for (uint32_t k = 0; k &lt; A.cols; k++) {
+            for (uint32_t j = 0; j &lt; C.cols; j++) {
+                C.data[i * C.cols + j] +=
+                    A.data[i * A.cols + k] *
+                    B.data[k * B.cols + j];
+            }
+        }
+    }
+}</pre>
+
+                    <div class="space-y-2.5 text-base">
+                        <div class="rough-box p-2.5">
+                            <span class="red-marker text-xl block">Why IKJ is Blazingly Fast (Inner loop = <code>j</code>):</span>
+                            <ul class="space-y-1 text-sm">
+                                <li>• <b>A[i][k]:</b> Constant for entire <code>j</code> loop! (Held in CPU register = <b>Temporal Locality</b>).</li>
+                                <li>• <b>B[k][j]:</b> Increments by +1 → <b>Sequential Row Access</b> (100% cache line utilization!).</li>
+                                <li>• <b>C[i][j]:</b> Increments by +1 → <b>Sequential Row Access</b>!</li>
+                            </ul>
+                        </div>
+
+                        <!-- Handwritten Speedup Bar Graph -->
+                        <div class="rough-box p-2.5 bg-yellow-50/60">
+                            <div class="red-marker text-xl">512×512 Benchmark Speedup: <span class="rough-circle bg-yellow-200">15× FASTER!</span></div>
+                            <div class="mt-1 space-y-1 font-mono text-xs">
+                                <div>IJK: <span class="inline-block bg-red-500 h-3.5 w-48 align-middle rounded"></span> <b>0.15 s</b></div>
+                                <div>IKJ: <span class="inline-block bg-green-600 h-3.5 w-3 align-middle rounded"></span> <b>0.01 s</b> (Speedup = 0.15/0.01 = 15×)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-sm mt-1 italic">
+                    *Note: Changing accumulation order can cause tiny floating-point rounding differences. Also validate preconditions: <code>A.cols == B.rows</code>, <code>C.rows == A.rows</code>, <code>C.cols == B.cols</code>, non-overlapping pointers.
+                </p>
+            </section>
+
+            <!-- Section 30 -->
+            <section>
+                <h2 class="red-marker text-2xl red-underline mb-2">30. All 6 Loop Permutations (3! = 6)</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm mb-2">
+                    <div class="rough-box p-2"><b>1. IJK:</b> Original (slow B stride)</div>
+                    <div class="rough-box p-2 bg-yellow-100 border-red-600"><b>2. IKJ:</b> ★ Fastest Row-Major</div>
+                    <div class="rough-box p-2"><b>3. JIK:</b> Cols outer (slow B stride)</div>
+                    <div class="rough-box p-2"><b>4. JKI:</b> Col-major friendly</div>
+                    <div class="rough-box p-2"><b>5. KIJ:</b> Summation outer</div>
+                    <div class="rough-box p-2"><b>6. KJI:</b> Col-major friendly</div>
+                </div>
+                <div class="sticky-tip p-2.5 text-sm">
+                    <b>🎓 EXAM NOTE:</b> <code>IKJ</code> is NOT universally fastest! It depends on row-major vs column-major layout, cache sizes, SIMD vectorization, and matrix dimensions. For massive matrices, <b>Cache Blocking / Tiling</b> is used.
+                </div>
+            </section>
+        </article>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 10: PARTS 9-13 (STRIDE, BLAS, INTERVIEW Q&A, SUMMARY)-->
+        <!-- ========================================================= -->
+        <article id="page-10" class="notebook-page pl-12 sm:pl-20 pr-5 sm:pr-10">
+            <div class="binder-holes">
+                <div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            </div>
+            <div class="page-tag">Page 10</div>
+
+            <div class="my-2 text-center">
+                <span class="red-marker text-2xl px-4 py-0.5 bg-red-50 border-2 border-red-600 rounded-lg inline-block tilt-r">
+                    ★ PARTS 9–13 — STRIDE, NEURAL NETS, Q&amp;A &amp; REVISION ★
+                </span>
+            </div>
+
+            <!-- Sections 31-37 -->
+            <section class="mb-4">
+                <h2 class="red-marker text-2xl red-underline mb-1">31–37. Row vs Col-Major, Stride Views, Neural Nets &amp; BLAS</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <div class="rough-box p-2.5">
+                        <b class="red-marker text-lg">Zero-Copy Transpose via Stride:</b>
+                        <p><code>m.data[i * m.row_stride + j * m.col_stride]</code></p>
+                        <p>• <b>Normal:</b> <code>row_stride = cols</code>, <code>col_stride = 1</code></p>
+                        <p>• <b>Logical Transpose (A<sup>T</sup>):</b> <code>row_stride = 1</code>, <code>col_stride = orig_cols</code> (No copying! Enables <code>mat_mul_nn/nt/tn/tt</code>).</p>
+                    </div>
+                    <div class="rough-box p-2.5">
+                        <b class="red-marker text-lg">Neural Networks, Testing &amp; BLAS:</b>
+                        <p>• <b>NN Layer:</b> <span class="highlight">Z = WX + b</span> (built on this matrix library).</p>
+                        <p>• <b>Unit Tests:</b> Float tolerance <code>fabsf(actual - expected) &lt; 1e-4f</code>.</p>
+                        <p>• <b>BLAS (OpenBLAS, oneMKL, BLIS):</b> Production SIMD + tiled + multithreaded linear algebra.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sections 38-40: Top Interview Q&A -->
+            <section class="mb-4">
+                <h2 class="red-marker text-2xl red-underline mb-1">38–40. High-Yield Interview Questions &amp; Answers</h2>
+                <div class="space-y-1 text-sm blue-gel">
+                    <p><b>Q1. <code>malloc()</code> vs <code>calloc()</code>?</b> → <code>malloc</code> leaves garbage bytes; <code>calloc</code> allocates &amp; zero-initializes all bytes.</p>
+                    <p><b>Q2. Stack vs Heap?</b> → Stack = automatic local vars &amp; call frames; Heap = runtime dynamic memory via <code>malloc/free</code>.</p>
+                    <p><b>Q3. Why is IKJ faster than IJK?</b> → IKJ traverses B &amp; C sequentially across rows (spatial locality) &amp; holds A[i][k] in a register (temporal locality), slashing cache misses.</p>
+                    <p><b>Q4. Why <code>size_t</code> vs <code>uint32_t</code>?</b> → <code>size_t</code> is standard for object sizes/indexing; <code>uint32_t</code> saves struct bytes on 64-bit when bounds are known.</p>
+                </div>
+            </section>
+
+            <!-- Sections 42-44: Final Formula Sheet & 5 Must-Remember Concepts -->
+            <section class="mb-4">
+                <h2 class="red-marker text-2xl red-underline mb-1">42–44. Final Revision Sheet &amp; Embedded Systems Link</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <div class="rough-box p-2.5 bg-yellow-50/70">
+                        <b class="red-marker text-lg block">Must-Know Formulas:</b>
+                        <ul class="font-mono text-xs space-y-1">
+                            <li>• Index: <span class="highlight">i * cols + j</span></li>
+                            <li>• Bytes: <span class="highlight">rows * cols * sizeof(float)</span></li>
+                            <li>• Mul Cond: <span class="highlight">A.cols == B.rows</span> → C(A.rows × B.cols)</li>
+                            <li>• Speedup: <span class="highlight">T_old / T_new</span> | Permutations: 3! = 6</li>
+                        </ul>
+                    </div>
+                    <div class="rough-box p-2.5">
+                        <b class="red-marker text-lg block">Embedded Firmware (STM32 / TM4C123):</b>
+                        <p class="text-xs leading-5">
+                            Pointer arithmetic → <b>DMA/ring buffers</b> • Fn pointers → <b>ISR callbacks/drivers</b> • Cache locality → <b>DSP/CMSIS-DSP</b> • MatMul → <b>Kalman filter / sensor fusion</b>.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interactive Topper's Practice Checklist (Part 12) -->
+            <section class="rough-box p-3 bg-white/80">
+                <div class="flex flex-wrap justify-between items-center mb-1">
+                    <h2 class="red-marker text-xl">Part 12: Interactive Mastery Checklist (<span id="progressText">0%</span>)</h2>
+                    <button onclick="resetChecklist()" class="no-print text-xs bg-red-100 hover:bg-red-200 text-red-800 px-2 py-0.5 rounded border border-red-400 cursor-pointer">Reset</button>
+                </div>
+                <div class="w-full bg-gray-200 h-2 rounded-full mb-2 overflow-hidden">
+                    <div id="progressBar" class="bg-green-600 h-2 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div id="checklistGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 text-xs">
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 1. Derive row-major index formula</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 2. Define Mat struct with typedef</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 3. Implement mat_print() &amp; mat_mul()</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 4. Master const pointer variants</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 5. Build mat_fun() with fn pointer</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 6. Single malloc() for 3 matrices</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 7. Benchmark with clock_gettime()</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 8. Test -O0, -O1, -O2, -O3 flags</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 9. Optimize IJK → IKJ (15× speedup)</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 10. Split into mat.h &amp; mat.c library</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 11. Implement stride transpose view</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="task-cb accent-red-600"> 12. Write float tolerance unit tests</label>
+                </div>
+            </section>
+
+            <!-- Topper Sign-off -->
+            <div class="mt-4 text-right red-marker text-xl tilt-l">
+                ★ "Great C code = Algorithm + Memory Layout + CPU Cache Awareness!" — End of Notes ★
+            </div>
+        </article>
+
+    </main>
+
+    <script>
+        // Smooth jump to selected notebook page
+        function jumpToPage(pageId) {
+            const el = document.getElementById(pageId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // Interactive Checklist Progress Tracker
+        const checkboxes = document.querySelectorAll('.task-cb');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+
+        function updateProgress() {
+            const total = checkboxes.length;
+            const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+            const pct = Math.round((checked / total) * 100);
+            progressBar.style.width = pct + '%';
+            progressText.textContent = pct + '%';
+        }
+
+        function resetChecklist() {
+            checkboxes.forEach(cb => cb.checked = false);
+            updateProgress();
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));
+
+        // Direct one-click HTML file download (works even when print() is sandboxed)
+        function downloadNotebook() {
+            const toast = document.getElementById('downloadToast');
+            try {
+                const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'Matrix_Multiplication_C_Topper_Notes.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                toast.textContent = '✅ Downloaded "Matrix_Multiplication_C_Topper_Notes.html"! Open it in Chrome/Safari to read offline or Print → Save as PDF.';
+                toast.classList.remove('hidden');
+            } catch (err) {
+                toast.textContent = '⚠️ In-app browser blocked auto-download. Switch to the Code tab above, select all & copy, or open this page in Chrome/Safari.';
+                toast.classList.remove('hidden');
+            }
+        }
+    </script>
+
+</body></html>
