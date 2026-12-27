@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>555 Timer PWM DC Motor Speed Controller - Topper's Notebook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Realistic Handwritten Styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper-bg: #fdfbf7;
+            --line-color: #cbd5e1;
+            --margin-line: #fca5a5;
+            --gel-blue: #1d4ed8;
+            --gel-blue-dark: #1e3a8a;
+            --marker-red: #dc2626;
+            --marker-red-dark: #991b1b;
+            --highlighter-yellow: rgba(254, 240, 138, 0.88);
+            --pencil-gray: #475569;
+        }
+
+        body {
+            background-color: #27272a;
+            background-image: radial-gradient(#3f3f46 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Kalam', cursive;
+            color: var(--gel-blue);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Realistic Scanned Ruled Paper Sheet */
+        .notebook-page {
+            background-color: var(--paper-bg);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.45) 60%, rgba(214,211,209,0.38) 100%),
+                linear-gradient(to bottom, transparent 27px, var(--line-color) 28px);
+            background-size: 100% 100%, 100% 28px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.45),
+                0 3px 10px rgba(0, 0, 0, 0.3),
+                inset 0 0 40px rgba(180, 170, 150, 0.16);
+            position: relative;
+            line-height: 28px;
+            font-size: 1.06rem;
+            letter-spacing: 0.2px;
+            border-radius: 3px;
+            margin-bottom: 2.5rem;
+        }
+
+        /* Vertical Red Margin Line */
+        .notebook-page::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 3.2rem;
+            width: 2px;
+            background-color: var(--margin-line);
+            opacity: 0.75;
+            pointer-events: none;
+        }
+
+        /* Binder Holes on Left */
+        .binder-holes {
+            position: absolute;
+            left: 0.85rem;
+            top: 4rem;
+            bottom: 4rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .hole {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #27272a;
+            box-shadow: inset 1px 2px 4px rgba(0,0,0,0.6), 0 1px 1px rgba(255,255,255,0.8);
+        }
+
+        /* Bold Red Marker Headings */
+        .red-marker-h1 {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            color: var(--marker-red);
+            font-size: 2.15rem;
+            line-height: 36px;
+            letter-spacing: 0.5px;
+            text-shadow: 0.4px 0.4px 0px rgba(153, 27, 27, 0.3);
+            transform: rotate(-0.4deg);
+            display: inline-block;
+        }
+
+        .red-marker-h2 {
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            color: var(--marker-red);
+            font-size: 1.65rem;
+            line-height: 28px;
+            border-bottom: 2.5px solid var(--marker-red);
+            display: inline-block;
+            padding-right: 12px;
+            border-radius: 0 0 8px 2px;
+            transform: rotate(-0.2deg);
+        }
+
+        .red-marker-h3 {
+            font-family: 'Kalam', cursive;
+            font-weight: 700;
+            color: var(--marker-red-dark);
+            font-size: 1.18rem;
+            line-height: 28px;
+            text-decoration: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: rgba(220, 38, 38, 0.5);
+        }
+
+        /* Yellow Highlighter Effect */
+        .hl-yellow {
+            background: linear-gradient(104deg, rgba(254, 240, 138, 0) 0.9%, rgba(254, 240, 138, 0.95) 2.4%, rgba(254, 240, 138, 0.8) 5.8%, rgba(254, 240, 138, 0.9) 93%, rgba(254, 240, 138, 0.6) 98%, rgba(254, 240, 138, 0) 100%);
+            padding: 0 5px;
+            border-radius: 4px;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+            font-weight: 700;
+            color: #1e3a8a;
+        }
+
+        /* Hand-drawn Rough Circle / Box */
+        .rough-circle {
+            border: 2px solid var(--marker-red);
+            border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+            padding: 1px 8px;
+            display: inline-block;
+            transform: rotate(-0.8deg);
+        }
+
+        .rough-box {
+            border: 2px solid var(--gel-blue);
+            border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Sticky Note / Margin Callout */
+        .sticky-tip {
+            background: #fef9c3;
+            border-left: 4px solid #eab308;
+            box-shadow: 2px 3px 6px rgba(0,0,0,0.12);
+            transform: rotate(0.7deg);
+            font-family: 'Caveat', cursive;
+            font-size: 1.22rem;
+            line-height: 21px;
+            color: #713f12;
+        }
+
+        .mistake-note {
+            background: #fee2e2;
+            border: 1.5px dashed #dc2626;
+            border-radius: 12px 4px 14px 6px;
+            transform: rotate(-0.5deg);
+            font-family: 'Patrick Hand', cursive;
+            color: #991b1b;
+            line-height: 21px;
+        }
+
+        /* Hand-drawn Table */
+        .hand-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.55);
+            font-size: 0.96rem;
+            line-height: 21px;
+        }
+
+        .hand-table th {
+            border: 1.8px solid var(--marker-red);
+            color: var(--marker-red);
+            background: rgba(254, 226, 226, 0.45);
+            padding: 3px 7px;
+            text-align: left;
+            font-weight: 700;
+        }
+
+        .hand-table td {
+            border: 1.5px solid var(--gel-blue);
+            padding: 3px 7px;
+            color: var(--gel-blue-dark);
+        }
+
+        .ink-fade { opacity: 0.93; }
+
+        /* Print optimization */
+        @media print {
+            body { background: white; }
+            .no-print { display: none !important; }
+            .notebook-page {
+                box-shadow: none;
+                margin: 0;
+                page-break-after: always;
+                border: 1px solid #e2e8f0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .notebook-page::before { left: 2.1rem; }
+            .binder-holes { display: none; }
+        }
+    </style>
+</head>
+<body class="py-6 px-2 sm:px-6">
+
+    <!-- Floating Top Toolbar (Hidden on Print) -->
+    <div class="no-print max-w-4xl mx-auto mb-6 bg-zinc-900/90 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-xl border border-zinc-700 flex flex-wrap items-center justify-between gap-3 sticky top-3 z-50">
+        <div class="flex items-center gap-2">
+            <span class="text-xl">📓</span>
+            <div>
+                <h1 class="font-sans font-bold text-sm sm:text-base text-amber-300">Topper's Handwritten Study Notes</h1>
+                <p class="font-sans text-xs text-zinc-400">555 Timer-Based PWM DC Motor Speed Controller (100% Complete)</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 font-sans font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                Save / Print PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN NOTEBOOK CONTAINER -->
+    <main class="max-w-4xl mx-auto">
+
+        <!-- ========================================================= -->
+        <!-- PAGE 1: INTRODUCTION & PWM FUNDAMENTALS                   -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <!-- Page Header Metadata -->
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Subject: Electronics Engineering (Theory + Practical PCB Design)</span>
+                <span class="rough-circle text-xs">Page 01 / 07</span>
+            </div>
+
+            <!-- Title & Cute Margin Doodle -->
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                <div>
+                    <h1 class="red-marker-h1">555 TIMER-BASED PWM DC MOTOR SPEED CONTROLLER</h1>
+                    <p class="text-sm text-blue-900/80 italic -mt-1">★ Complete Circuit, Math, PCB, Soldering & Testing Notes ★</p>
+                </div>
+                <!-- Cute 555 IC Doodle -->
+                <svg class="w-16 h-14 text-blue-700 opacity-90" viewBox="0 0 80 65" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="22" y="12" width="36" height="40" rx="3" fill="#fef9c3"/>
+                    <path d="M36 12 A4 4 0 0 0 44 12" stroke="#dc2626" stroke-width="1.8"/>
+                    <circle cx="28" cy="18" r="1.5" fill="#dc2626"/>
+                    <line x1="15" y1="18" x2="22" y2="18"/><line x1="15" y1="27" x2="22" y2="27"/>
+                    <line x1="15" y1="36" x2="22" y2="36"/><line x1="15" y1="45" x2="22" y2="45"/>
+                    <line x1="58" y1="18" x2="65" y2="18"/><line x1="58" y1="27" x2="65" y2="27"/>
+                    <line x1="58" y1="36" x2="65" y2="36"/><line x1="58" y1="45" x2="65" y2="45"/>
+                    <text x="27" y="36" font-size="11" font-weight="bold" fill="#dc2626" stroke="none">NE555</text>
+                    <text x="22" y="62" font-size="9" fill="#1e3a8a" stroke="none" font-family="Caveat">8-Pin Legend!</text>
+                </svg>
+            </div>
+
+            <!-- Section 1: Introduction -->
+            <h2 class="red-marker-h2 mt-1 mb-1">1. Introduction</h2>
+            <p class="ink-fade"><strong>Pulse Width Modulation (PWM)</strong> controls average power delivered to a load by rapidly switching the supply <span class="hl-yellow">ON and OFF</span>.</p>
+            <p class="text-sm">In this project: <strong>555 Timer IC</strong> generates PWM → drives <strong>MOSFET</strong> → controls <strong>12 V DC Motor</strong> speed via a <strong>Potentiometer</strong> (adjusts duty cycle).</p>
+
+            <!-- System Block Diagram -->
+            <div class="rough-box p-2.5 my-2 bg-white/60">
+                <p class="text-xs font-bold text-red-700 underline text-center mb-1">Fig 1: Overall System Block Diagram & Flow</p>
+                <svg viewBox="0 0 560 72" class="w-full h-auto">
+                    <rect x="4" y="16" width="76" height="36" rx="5" fill="#fef9c3" stroke="#dc2626" stroke-width="1.6"/>
+                    <text x="14" y="32" font-size="10" font-weight="bold" fill="#991b1b">12V DC</text>
+                    <text x="16" y="45" font-size="9.5" fill="#1e3a8a">Supply</text>
+                    <line x1="80" y1="34" x2="104" y2="34" stroke="#1d4ed8" stroke-width="1.8"/><polygon points="104,34 98,30 98,38" fill="#1d4ed8"/>
+                    
+                    <rect x="104" y="16" width="90" height="36" rx="5" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+                    <text x="115" y="32" font-size="10" font-weight="bold" fill="#1e3a8a">Potentiometer</text>
+                    <text x="114" y="45" font-size="9" fill="#475569">(Sets Charge/Dis.)</text>
+                    <line x1="194" y1="34" x2="218" y2="34" stroke="#1d4ed8" stroke-width="1.8"/><polygon points="218,34 212,30 212,38" fill="#1d4ed8"/>
+
+                    <rect x="218" y="16" width="92" height="36" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/>
+                    <text x="233" y="32" font-size="10" font-weight="bold" fill="#dc2626">555 Timer</text>
+                    <text x="228" y="45" font-size="9" fill="#1e3a8a">(PWM Generator)</text>
+                    <line x1="310" y1="34" x2="334" y2="34" stroke="#1d4ed8" stroke-width="1.8"/><polygon points="334,34 328,30 328,38" fill="#1d4ed8"/>
+
+                    <rect x="334" y="16" width="92" height="36" rx="5" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+                    <text x="355" y="32" font-size="10" font-weight="bold" fill="#14532d">MOSFET</text>
+                    <text x="342" y="45" font-size="9" fill="#14532d">(Power Switch)</text>
+                    <line x1="426" y1="34" x2="450" y2="34" stroke="#1d4ed8" stroke-width="1.8"/><polygon points="450,34 444,30 444,38" fill="#1d4ed8"/>
+
+                    <rect x="450" y="16" width="104" height="36" rx="5" fill="#fef08a" stroke="#ca8a04" stroke-width="1.6"/>
+                    <text x="462" y="32" font-size="10" font-weight="bold" fill="#854d0e">12V DC Motor</text>
+                    <text x="460" y="45" font-size="9" fill="#854d0e">+ Flyback Diode</text>
+                </svg>
+            </div>
+
+            <!-- Section 2: PWM -->
+            <h2 class="red-marker-h2 mt-2 mb-1">2. PWM — Pulse Width Modulation</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7 space-y-1">
+                    <p><strong>2.1 Concept:</strong> Repeats two states at fixed frequency: <strong>HIGH (ON)</strong> = supply applied; <strong>LOW (OFF)</strong> = switching path open.</p>
+                    <ul class="list-disc pl-5 text-sm space-y-0.5">
+                        <li><strong>2.3 PWM Period:</strong> <span class="hl-yellow">T = T<sub>ON</sub> + T<sub>OFF</sub></span> (time for 1 cycle)</li>
+                        <li><strong>2.4 Frequency:</strong> <span class="hl-yellow">f = 1 / T</span> (cycles/sec in Hz)</li>
+                        <li><strong>2.5 Duty Cycle:</strong> <span class="hl-yellow">D = (T<sub>ON</sub> / T) × 100%</span></li>
+                        <li><strong>2.6 Avg. Voltage:</strong> <span class="hl-yellow">V<sub>AVG</sub> = D × V<sub>DC</sub></span> (where D ∈ [0, 1])</li>
+                        <li><em>Example:</em> V<sub>DC</sub> = 12 V, D = 50% → V<sub>AVG</sub> = 0.5 × 12 = <span class="rough-circle font-bold text-red-700">6 V</span></li>
+                    </ul>
+                </div>
+
+                <!-- Right Column: PWM Waveform Sketch + Duty Table -->
+                <div class="md:col-span-5 flex flex-col gap-2">
+                    <div class="rough-box p-2 text-center">
+                        <p class="text-xs font-bold text-red-700 underline">Fig 2: PWM Waveform (T<sub>ON</sub> vs T<sub>OFF</sub>)</p>
+                        <svg viewBox="0 0 210 95" class="w-full h-auto">
+                            <line x1="15" y1="65" x2="200" y2="65" stroke="#475569" stroke-width="1.2"/>
+                            <polyline points="20,65 30,65 30,20 90,20 90,65 130,65 130,20 190,20 190,65" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
+                            <text x="5" y="24" font-size="9" fill="#dc2626" font-weight="bold">V_DC</text>
+                            <text x="8" y="65" font-size="9" fill="#475569">0V</text>
+                            <!-- T_ON & T_OFF arrows -->
+                            <line x1="30" y1="74" x2="90" y2="74" stroke="#15803d" stroke-width="1.5"/>
+                            <text x="45" y="85" font-size="9.5" fill="#15803d" font-weight="bold">T_ON</text>
+                            <line x1="90" y1="74" x2="130" y2="74" stroke="#dc2626" stroke-width="1.5"/>
+                            <text x="96" y="85" font-size="9.5" fill="#dc2626" font-weight="bold">T_OFF</text>
+                            <line x1="30" y1="10" x2="130" y2="10" stroke="#1e3a8a" stroke-dasharray="3 2"/>
+                            <text x="65" y="8" font-size="9" fill="#1e3a8a" font-weight="bold">Period T</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2.7 Duty Table & PWM vs Series Resistor -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mt-2 items-start">
+                <div class="md:col-span-5">
+                    <table class="hand-table text-xs">
+                        <tr><th>Duty (D)</th><th>10%</th><th>25%</th><th>50%</th><th>75%</th><th>100%</th></tr>
+                        <tr><td><strong>Ideal V<sub>AVG</sub></strong></td><td>1.2V</td><td>3V</td><td><strong>6V</strong></td><td>9V</td><td>12V</td></tr>
+                    </table>
+                    <div class="mistake-note p-2 text-xs mt-1.5">
+                        <strong>⚠ Engineering Note:</strong> V<sub>AVG</sub> is NOT strictly proportional to RPM! Actual RPM depends on load torque, winding R, back-EMF & driver losses.
+                    </div>
+                </div>
+                <div class="md:col-span-7">
+                    <table class="hand-table text-xs">
+                        <tr><th>Series Resistor Control</th><th>PWM Switching Control</th></tr>
+                        <tr><td>Continuously wastes power as <strong>heat</strong></td><td>Switches ON/OFF → <span class="hl-yellow">high efficiency</span></td></tr>
+                        <tr><td>Poor speed regulation under load</td><td>Better control of average applied voltage</td></tr>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 2: 555 TIMER ARCHITECTURE & MOSFET SWITCHING         -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: 555 Timer Internals & Power MOSFET Switching</span>
+                <span class="rough-circle text-xs">Page 02 / 07</span>
+            </div>
+
+            <!-- Section 3: 555 Timer IC -->
+            <h2 class="red-marker-h2 mb-2">3. Understanding the 555 Timer IC (Astable Mode)</h2>
+            <p class="text-sm">Operates in 3 modes: Monostable, <strong>Astable</strong> (used here → continuous self-triggered square wave), & Bistable.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-1">
+                <!-- Left: Pinout Table -->
+                <div class="md:col-span-6">
+                    <h3 class="red-marker-h3">3.2 555 Timer 8-Pin Configuration</h3>
+                    <table class="hand-table text-xs mt-1">
+                        <tr><th>Pin</th><th>Name</th><th>Function</th></tr>
+                        <tr><td><strong>1</strong></td><td>GND</td><td>Ground (0 V)</td></tr>
+                        <tr><td><strong>2</strong></td><td>TRIGGER</td><td>Detects lower threshold (&lt; 1/3 V<sub>CC</sub>)</td></tr>
+                        <tr><td><strong>3</strong></td><td>OUTPUT</td><td>PWM output to MOSFET gate</td></tr>
+                        <tr><td><strong>4</strong></td><td>RESET</td><td>Active-LOW reset (tie to V<sub>CC</sub>)</td></tr>
+                        <tr><td><strong>5</strong></td><td>CTRL VOLT</td><td>Internal ref access (0.1µF to GND)</td></tr>
+                        <tr><td><strong>6</strong></td><td>THRESHOLD</td><td>Detects upper threshold (&gt; 2/3 V<sub>CC</sub>)</td></tr>
+                        <tr><td><strong>7</strong></td><td>DISCHARGE</td><td>Internal NPN discharge transistor</td></tr>
+                        <tr><td><strong>8</strong></td><td>VCC</td><td>Positive supply (+12 V)</td></tr>
+                    </table>
+                </div>
+
+                <!-- Right: Internal Architecture & 5k Divider -->
+                <div class="md:col-span-6 space-y-1.5">
+                    <h3 class="red-marker-h3">3.3 & 3.4 Internal Blocks & 5 kΩ Divider</h3>
+                    <p class="text-sm">Contains: <strong>Three 5 kΩ resistors</strong> (hence name "555"!), 2 comparators, SR flip-flop, output driver, discharge BJT & reset.</p>
+                    <div class="rough-box p-2 text-sm bg-yellow-50/60">
+                        <p><strong>Internal Voltage Divider (3 × 5 kΩ):</strong></p>
+                        <p>• Upper Ref: <span class="hl-yellow">V<sub>REF1</sub> = (2/3)V<sub>CC</sub></span> = (2/3)×12 = <strong>8 V</strong></p>
+                        <p>• Lower Ref: <span class="hl-yellow">V<sub>REF2</sub> = (1/3)V<sub>CC</sub></span> = (1/3)×12 = <strong>4 V</strong></p>
+                    </div>
+                    <table class="hand-table text-xs">
+                        <tr><th>Cap Voltage (V<sub>C</sub>)</th><th>555 Out (Pin 3)</th><th>Discharge BJT (Pin 7)</th></tr>
+                        <tr><td>Below 1/3 V<sub>CC</sub> (4V)</td><td><strong>HIGH</strong> (Set)</td><td><strong>OFF</strong> (Cap charges)</td></tr>
+                        <tr><td>4V to 8V</td><td>Retains state</td><td>Retains state</td></tr>
+                        <tr><td>Above 2/3 V<sub>CC</sub> (8V)</td><td><strong>LOW</strong> (Reset)</td><td><strong>ON</strong> (Cap discharges)</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 4: MOSFET Power Switching -->
+            <h2 class="red-marker-h2 mt-4 mb-2">4. MOSFET — Power Switching Device (IRFZ24N)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7 space-y-1">
+                    <p><strong>4.1 Why Needed?</strong> Motor draws <span class="hl-yellow">~1.4 A</span> (no-load), while 555 Pin 3 can source/sink max <span class="hl-yellow">~200 mA</span>! Direct drive would burn the 555 IC.</p>
+                    <p><strong>4.2 & 4.3 N-Channel MOSFET (IRFZ24N):</strong> Terminals: <strong>Gate (G)</strong> = control, <strong>Drain (D)</strong> = motor (−), <strong>Source (S)</strong> = GND. High V<sub>GS</sub> turns MOSFET ON → current flows; V<sub>GS</sub> = 0 turns it OFF.</p>
+                    <p><strong>4.4 Low R<sub>DS(on)</sub> Importance:</strong> Conduction loss <span class="hl-yellow">P<sub>MOSFET</sub> = I<sub>D</sub>² · R<sub>DS(on)</sub></span> → lower R<sub>DS(on)</sub> means less heat!</p>
+                    <p><strong>4.5 Two 1 kΩ Gate Resistors:</strong></p>
+                    <ul class="list-disc pl-5 text-sm">
+                        <li><strong>Series (Pin 3 → Gate, 1 kΩ):</strong> Limits peak gate charging current & tames ringing/transients.</li>
+                        <li><strong>Pull-down (Gate → GND, 1 kΩ):</strong> Discharges gate capacitance & keeps MOSFET safely OFF if driver floats.</li>
+                    </ul>
+                </div>
+
+                <!-- Right Column: Low-side MOSFET + Flyback Sketch -->
+                <div class="md:col-span-5">
+                    <div class="rough-box p-2 text-center">
+                        <p class="text-xs font-bold text-red-700 underline">Fig 3: Low-Side MOSFET & Flyback Diode</p>
+                        <svg viewBox="0 0 210 165" class="w-full h-auto">
+                            <!-- +12V Rail -->
+                            <line x1="70" y1="14" x2="170" y2="14" stroke="#dc2626" stroke-width="2"/>
+                            <text x="105" y="10" font-size="10" font-weight="bold" fill="#dc2626">+12V Supply</text>
+                            <!-- Motor -->
+                            <circle cx="110" cy="45" r="16" fill="#fef9c3" stroke="#1d4ed8" stroke-width="1.8"/>
+                            <text x="104" y="49" font-size="12" font-weight="bold" fill="#1d4ed8">M</text>
+                            <line x1="110" y1="14" x2="110" y2="29" stroke="#1d4ed8" stroke-width="1.8"/>
+                            <line x1="110" y1="61" x2="110" y2="85" stroke="#1d4ed8" stroke-width="1.8"/>
+                            <!-- Flyback Diode 1N4007 -->
+                            <polyline points="110,22 155,22 155,70 110,70" fill="none" stroke="#15803d" stroke-width="1.5"/>
+                            <polygon points="148,50 162,50 155,36" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+                            <line x1="147" y1="36" x2="163" y2="36" stroke="#15803d" stroke-width="2"/>
+                            <text x="166" y="47" font-size="9" font-weight="bold" fill="#15803d">1N4007</text>
+                            <text x="166" y="57" font-size="8" fill="#15803d">(Cathode +)</text>
+                            <!-- MOSFET Symbol -->
+                            <line x1="95" y1="85" x2="95" y2="125" stroke="#1e3a8a" stroke-width="2.2"/>
+                            <line x1="88" y1="90" x2="88" y2="120" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <line x1="95" y1="92" x2="110" y2="92" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <line x1="110" y1="85" x2="110" y2="92" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <line x1="95" y1="118" x2="110" y2="118" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <line x1="110" y1="118" x2="110" y2="145" stroke="#1e3a8a" stroke-width="1.8"/>
+                            <text x="116" y="92" font-size="9" fill="#dc2626" font-weight="bold">D</text>
+                            <text x="116" y="122" font-size="9" fill="#dc2626" font-weight="bold">S</text>
+                            <!-- Gate & Resistors -->
+                            <line x1="30" y1="105" x2="88" y2="105" stroke="#1d4ed8" stroke-width="1.8"/>
+                            <rect x="42" y="100" width="24" height="10" fill="#fff" stroke="#1d4ed8"/>
+                            <text x="44" y="96" font-size="8.5" fill="#1d4ed8">1kΩ</text>
+                            <text x="4" y="108" font-size="9" font-weight="bold" fill="#dc2626">Pin 3</text>
+                            <!-- Pull-down -->
+                            <line x1="74" y1="105" x2="74" y2="145" stroke="#475569" stroke-width="1.4"/>
+                            <rect x="69" y="116" width="10" height="20" fill="#fff" stroke="#475569"/>
+                            <text x="46" y="130" font-size="8.5" fill="#475569">1kΩ</text>
+                            <!-- Ground -->
+                            <line x1="65" y1="145" x2="120" y2="145" stroke="#000" stroke-width="2"/>
+                            <line x1="102" y1="150" x2="118" y2="150" stroke="#000" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 3: FLYBACK DIODE, CIRCUIT DESIGN & 5-STEP SEQUENCE   -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: Flyback Protection, 555 PWM Schematic & 5-Step Cycle</span>
+                <span class="rough-circle text-xs">Page 03 / 07</span>
+            </div>
+
+            <!-- Section 5: Flyback Diode -->
+            <h2 class="red-marker-h2 mb-1">5. Flyback Diode — Motor Inductive Protection</h2>
+            <ul class="list-disc pl-5 text-sm space-y-0.5">
+                <li><strong>5.1 Why Required?</strong> Motor coils store magnetic energy. When MOSFET turns OFF, collapsing magnetic field causes a massive inductive voltage spike (<span class="hl-yellow">V = L · di/dt</span>) that can destroy MOSFET & 555 IC!</li>
+                <li><strong>5.2 How It Works:</strong> Connected across motor (Cathode to +12V, Anode to MOSFET Drain). Reverse-biased when MOSFET is ON; becomes <strong>forward-biased</strong> when MOSFET turns OFF → safely recirculates current!</li>
+                <li><strong>5.3 & 5.4 Diodes Used:</strong> <span class="hl-yellow">1N4007</span> for motor flyback <em>(Caution: for high-frequency PWM, use a fast-recovery or Schottky diode!)</em> vs <span class="hl-yellow">2 × 1N4148</span> small-signal diodes in 555 timing paths.</li>
+            </ul>
+
+            <!-- Section 6: Designing PWM Generator -->
+            <h2 class="red-marker-h2 mt-3 mb-1">6. Designing the 555 PWM Generator</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div class="md:col-span-6 space-y-1 text-sm">
+                    <p><strong>6.2 Pins 2 & 6 Tied Together:</strong> Monitor same capacitor <strong>C = 10 nF</strong> between 1/3 V<sub>CC</sub> and 2/3 V<sub>CC</sub>.</p>
+                    <p><strong>6.4 Separate Charge & Discharge (2 × 1N4148 + 100 kΩ Pot):</strong></p>
+                    <ul class="list-disc pl-5">
+                        <li><strong>Charge Path:</strong> +12V → R1 (1kΩ) → D1 (1N4148) → Left side of Pot → C (10nF).</li>
+                        <li><strong>Discharge Path:</strong> C (10nF) → Right side of Pot → D2 (1N4148) → Pin 7 (GND).</li>
+                    </ul>
+                    <p><strong>6.6 Pin 5 (Control):</strong> Bypassed to GND via <span class="hl-yellow">0.1 µF</span> capacitor to filter noise & stabilize internal reference.</p>
+                    <p><strong>6.7 Pin 4 (Reset):</strong> Active-LOW → tied directly to <strong>+12 V (HIGH)</strong> so timer stays enabled.</p>
+                </div>
+
+                <!-- Steering Diodes Schematic Diagram -->
+                <div class="md:col-span-6">
+                    <div class="rough-box p-2 text-center bg-white/60">
+                        <p class="text-xs font-bold text-red-700 underline">Fig 4: Diode-Steering 555 PWM Generator</p>
+                        <svg viewBox="0 0 260 155" class="w-full h-auto">
+                            <!-- 555 Box -->
+                            <rect x="135" y="25" width="90" height="105" rx="5" fill="#fef9c3" stroke="#dc2626" stroke-width="1.8"/>
+                            <text x="160" y="75" font-size="13" font-weight="bold" fill="#dc2626">NE555</text>
+                            <text x="142" y="42" font-size="9" fill="#1e3a8a">Pin 8 (+12V)</text>
+                            <text x="142" y="57" font-size="9" fill="#1e3a8a">Pin 4 (RST)</text>
+                            <text x="142" y="75" font-size="9" fill="#1e3a8a">Pin 7 (DIS)</text>
+                            <text x="142" y="95" font-size="9" fill="#1e3a8a">Pin 6 (THR)</text>
+                            <text x="142" y="112" font-size="9" fill="#1e3a8a">Pin 2 (TRG)</text>
+                            <text x="188" y="124" font-size="9" fill="#15803d" font-weight="bold">Pin 3→</text>
+                            <!-- R1 -->
+                            <line x1="65" y1="12" x2="65" y2="25" stroke="#dc2626" stroke-width="1.8"/>
+                            <text x="48" y="10" font-size="9" fill="#dc2626" font-weight="bold">+12V</text>
+                            <rect x="59" y="25" width="12" height="22" fill="#fff" stroke="#1d4ed8"/>
+                            <text x="74" y="40" font-size="8.5" fill="#1d4ed8">R1=1kΩ</text>
+                            <line x1="65" y1="47" x2="65" y2="62" stroke="#1d4ed8" stroke-width="1.5"/>
+                            <!-- Branch to D1 and D2 -->
+                            <line x1="30" y1="62" x2="100" y2="62" stroke="#1d4ed8" stroke-width="1.5"/>
+                            <!-- D1 Charge (down) -->
+                            <polygon points="24,72 36,72 30,84" fill="#dbeafe" stroke="#1d4ed8"/>
+                            <line x1="24" y1="84" x2="36" y2="84" stroke="#1d4ed8" stroke-width="1.5"/>
+                            <text x="4" y="81" font-size="8" fill="#15803d" font-weight="bold">D1</text>
+                            <!-- D2 Discharge (up) -->
+                            <polygon points="94,84 106,84 100,72" fill="#fee2e2" stroke="#dc2626"/>
+                            <line x1="94" y1="72" x2="106" y2="72" stroke="#dc2626" stroke-width="1.5"/>
+                            <text x="108" y="81" font-size="8" fill="#dc2626" font-weight="bold">D2</text>
+                            <!-- Potentiometer 100k -->
+                            <rect x="25" y="92" width="80" height="12" fill="#fff" stroke="#1e3a8a"/>
+                            <text x="42" y="101" font-size="8" fill="#1e3a8a">100kΩ Pot</text>
+                            <line x1="30" y1="84" x2="30" y2="92" stroke="#1d4ed8"/>
+                            <line x1="100" y1="84" x2="100" y2="92" stroke="#dc2626"/>
+                            <!-- Wiper to Cap C -->
+                            <line x1="65" y1="104" x2="65" y2="122" stroke="#1d4ed8" stroke-width="1.8"/>
+                            <line x1="65" y1="112" x2="135" y2="112" stroke="#1d4ed8" stroke-width="1.4"/>
+                            <line x1="118" y1="92" x2="135" y2="92" stroke="#1d4ed8" stroke-width="1.4"/>
+                            <line x1="118" y1="92" x2="118" y2="112" stroke="#1d4ed8" stroke-width="1.4"/>
+                            <!-- Pin 7 connection -->
+                            <line x1="65" y1="55" x2="135" y2="72" stroke="#475569" stroke-dasharray="2 2"/>
+                            <!-- Capacitor C = 10nF -->
+                            <line x1="55" y1="122" x2="75" y2="122" stroke="#dc2626" stroke-width="2"/>
+                            <line x1="55" y1="128" x2="75" y2="128" stroke="#dc2626" stroke-width="2"/>
+                            <text x="16" y="129" font-size="8.5" fill="#dc2626" font-weight="bold">C=10nF</text>
+                            <line x1="65" y1="128" x2="65" y2="142" stroke="#000" stroke-width="1.5"/>
+                            <line x1="57" y1="142" x2="73" y2="142" stroke="#000" stroke-width="2"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 7: Complete 5-Step Operating Sequence -->
+            <h2 class="red-marker-h2 mt-3 mb-1">7. Complete 555 Timer Operating Sequence (Exam Gold!)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <ol class="md:col-span-7 list-decimal pl-5 text-sm space-y-0.5">
+                    <li><strong>Step 1 (Cap Charges):</strong> Out = HIGH, Discharge BJT = OFF → C charges through R1 + D1 + Pot-left.</li>
+                    <li><strong>Step 2 (Hits 2/3 V<sub>CC</sub>):</strong> V<sub>C</sub> = 8V → Threshold comparator resets latch → Out goes <strong>LOW</strong>.</li>
+                    <li><strong>Step 3 (Cap Discharges):</strong> Discharge BJT (Pin 7) turns <strong>ON</strong> → C discharges via Pot-right + D2 → V<sub>C</sub> drops.</li>
+                    <li><strong>Step 4 (Hits 1/3 V<sub>CC</sub>):</strong> V<sub>C</sub> = 4V → Trigger comparator sets latch → Out goes <strong>HIGH</strong>.</li>
+                    <li><strong>Step 5 (Repeats):</strong> Discharge BJT turns OFF → cycle repeats continuously!</li>
+                </ol>
+
+                <!-- Sawtooth vs Square Wave Sketch -->
+                <div class="md:col-span-5 rough-box p-2 text-center">
+                    <p class="text-xs font-bold text-red-700 underline">Fig 5: Cap Voltage V<sub>C</sub> vs Pin 3 Output</p>
+                    <svg viewBox="0 0 200 105" class="w-full h-auto">
+                        <line x1="25" y1="18" x2="190" y2="18" stroke="#dc2626" stroke-dasharray="3 2"/>
+                        <text x="2" y="21" font-size="8" fill="#dc2626">2/3Vcc</text>
+                        <line x1="25" y1="45" x2="190" y2="45" stroke="#15803d" stroke-dasharray="3 2"/>
+                        <text x="2" y="48" font-size="8" fill="#15803d">1/3Vcc</text>
+                        <!-- Cap Curve -->
+                        <path d="M25,45 Q55,22 85,18 Q105,38 125,45 Q155,22 185,18" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+                        <!-- Pin 3 Square -->
+                        <polyline points="25,92 25,65 85,65 85,92 125,92 125,65 185,65 185,92" fill="none" stroke="#dc2626" stroke-width="2"/>
+                        <text x="2" y="80" font-size="8.5" font-weight="bold" fill="#dc2626">Pin 3</text>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 4: PWM TIMING CALCULATIONS & FUNCTIONAL CIRCUIT      -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: PWM Timing Calculations & Complete Functional Blocks</span>
+                <span class="rough-circle text-xs">Page 04 / 07</span>
+            </div>
+
+            <!-- Section 8: PWM Timing Calculations -->
+            <h2 class="red-marker-h2 mb-2">8. PWM Timing Calculations (Step-by-Step Numerical!)</h2>
+            <p class="text-sm"><strong>8.1 Given:</strong> R<sub>1</sub> = 1 kΩ, Pot R<sub>P</sub> = 100 kΩ set at <strong>50%</strong> (R<sub>left</sub> = 50 kΩ, R<sub>right</sub> = 50 kΩ), Capacitor <strong>C = 10 nF</strong>.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-2">
+                <div class="md:col-span-7 rough-box p-3 bg-yellow-50/60 space-y-1 text-sm">
+                    <p><strong>8.2 Charging Time (T<sub>ON</sub>):</strong> T<sub>ON</sub> = 0.693 · R<sub>charge</sub> · C</p>
+                    <p class="pl-4">T<sub>ON</sub> = 0.693 × (1k + 50k) × 10 nF = 0.693 × 51k × 10×10<sup>-9</sup> = <span class="hl-yellow">0.35 ms</span></p>
+                    
+                    <p><strong>8.3 Discharging Time (T<sub>OFF</sub>):</strong> T<sub>OFF</sub> = 0.693 · R<sub>discharge</sub> · C</p>
+                    <p class="pl-4">T<sub>OFF</sub> = 0.693 × (50k) × 10 nF ≈ <span class="hl-yellow">0.34 ms</span> <em>(rounded from 0.3465 ms)</em></p>
+
+                    <p><strong>8.4 Total Period (T):</strong> T = T<sub>ON</sub> + T<sub>OFF</sub> = 0.35 + 0.34 = <span class="hl-yellow">0.69 ms</span></p>
+
+                    <p><strong>8.5 Frequency (f):</strong> f = 1 / T = 1 / 0.00069 ≈ <span class="rough-circle font-bold text-red-700">1.43 kHz</span> <em>(1449 Hz / 1428 Hz)</em></p>
+
+                    <p><strong>8.6 Duty Cycle (D):</strong> D = (0.35 / 0.69) × 100 = <span class="hl-yellow">50.7% (~50%)</span></p>
+                </div>
+
+                <div class="md:col-span-5 flex flex-col justify-between gap-2">
+                    <div class="sticky-tip p-2.5">
+                        <strong class="text-red-700 underline">8.7 Capacitor Selection Rule:</strong><br>
+                        Since <strong>T ∝ R·C</strong> (and f ∝ 1/C):<br>
+                        • <strong>C = 10 nF</strong> → <strong>f ≈ 1.43 kHz</strong> (Smooth PWM!)<br>
+                        • <strong>C = 100 µF</strong> → <strong>f ≈ 0.14 Hz</strong> (Too slow! Motor jerks ON/OFF every 7s!)
+                    </div>
+                    <div class="mistake-note p-2 text-xs">
+                        <strong>Note:</strong> Real frequency varies slightly due to diode forward voltage drop (~0.7V) & component tolerances.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 9: Complete Circuit Functional Connections -->
+            <h2 class="red-marker-h2 mt-4 mb-2">9. Complete Circuit Design — 5 Functional Sections</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <div class="rough-box p-2.5">
+                    <p><strong class="text-red-700">9.1 Power Supply:</strong> +12 V feeds both motor & 555 Pin 8; common GND return.</p>
+                    <p class="mt-1"><strong class="text-red-700">9.2 PWM Generation:</strong> Pins 2 & 6 tied to C (10nF); Pin 5 → 0.1µF to GND; Pin 4 → +12V; Pot + two 1N4148 set charge/discharge.</p>
+                </div>
+                <div class="rough-box p-2.5">
+                    <p><strong class="text-red-700">9.3 MOSFET Switching:</strong> Pin 3 → 1kΩ → Gate; Gate → 1kΩ → GND; Source → GND; Drain → Motor (−).</p>
+                    <p class="mt-1"><strong class="text-red-700">9.4 & 9.5 Protection & I/O:</strong> 1N4007 across motor (Cathode to +12V, Anode to Drain) + Power/Motor screw terminals & ON/OFF switch.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 5: PCB DESIGN (ALTIUM), MANUFACTURING & SOLDERING    -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: Altium PCB Workflow, Fabrication & Soldering</span>
+                <span class="rough-circle text-xs">Page 05 / 07</span>
+            </div>
+
+            <!-- Section 10: Altium PCB Design Workflow -->
+            <h2 class="red-marker-h2 mb-2">10. PCB Design Workflow (Altium Designer — 12 Steps)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7 text-sm space-y-0.5">
+                    <ol class="list-decimal pl-5 space-y-0.5">
+                        <li><strong>New Project:</strong> Create PCB Project → add Schematic & PCB docs.</li>
+                        <li><strong>Add Components:</strong> Import NE555, IRFZ24N, R, C, diodes, pot, terminals, switch via Library Loader.</li>
+                        <li><strong>Draw Schematic:</strong> Wire & verify pins, power/GND, MOSFET & diode polarity.</li>
+                        <li><strong>Annotate Designators:</strong> U1 (555), Q1 (MOSFET), D1-D3, R1-R3, C1-C2, RV1 (Pot).</li>
+                        <li><strong>Transfer to PCB:</strong> Update PCB document from schematic.</li>
+                        <li><strong>Component Placement:</strong> Group by function, current flow, thermal & accessibility.</li>
+                        <li><strong>Board Outline & Keep-Out:</strong> Define physical PCB shape & edges.</li>
+                        <li><strong>Silkscreen Labels:</strong> Mark +12V, GND, Motor +/−, Switch & Pot direction.</li>
+                        <li><strong>PCB Routing:</strong> Autoroute traces + manual cleanup.</li>
+                        <li><strong>Power-Track Width:</strong> Widen high-current motor tracks to <span class="hl-yellow">~1 mm</span>.</li>
+                        <li><strong>3D Inspection:</strong> Check clearance, orientation & mechanical fit.</li>
+                        <li><strong>Generate Manufacturing Files:</strong> Export <span class="hl-yellow">Gerber & NC Drill files</span>.</li>
+                    </ol>
+                </div>
+
+                <!-- Right Column: PCB Track Warning + Assembly -->
+                <div class="md:col-span-5 flex flex-col justify-between gap-2">
+                    <div class="mistake-note p-2.5 text-xs">
+                        <strong>⚠ High-Current Track Check:</strong><br>
+                        1 mm trace isn't automatically safe for 1.4 A (or higher stall current)! Always check copper weight (1 oz/2 oz), temp rise & trace length using an IPC trace-width calculator.
+                    </div>
+
+                    <!-- Section 11: Manufacturing & Assembly -->
+                    <div class="rough-box p-2.5 text-xs space-y-1">
+                        <h3 class="red-marker-h3 text-base">11. PCB Ordering & Assembly</h3>
+                        <p><strong>11.1 Ordering:</strong> Zip Gerbers → upload to fab house → inspect preview → pick color/FR-4 specs → order.</p>
+                        <p><strong>11.2 Soldering Order:</strong> Visual check → solder central/low-profile parts first → check diode/IC polarity → inspect joints & continuity.</p>
+                        <p class="bg-yellow-100 p-1 rounded"><strong>11.3 Why Use an IC Socket for 555?</strong><br>
+                        Protects 555 from soldering heat + allows instant swap during debugging without desoldering!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 6: HARDWARE TESTING, TROUBLESHOOTING & ENG CHECKS    -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: Hardware Testing, Troubleshooting & Design Checks</span>
+                <span class="rough-circle text-xs">Page 06 / 07</span>
+            </div>
+
+            <!-- Section 12: Testing & Verification -->
+            <h2 class="red-marker-h2 mb-1">12. Hardware Testing & Verification</h2>
+            <p class="text-sm"><strong>12.1 Pre-Power Check:</strong> Verify diode polarity, MOSFET pinout (G-D-S), 555 notch orientation, no solder bridges & power-GND continuity.</p>
+            <p class="text-sm"><strong>12.2 Power-Up Sequence:</strong> Use <span class="hl-yellow">current-limited bench PSU</span> → verify 12V on 555 → probe Pin 3 PWM on scope → connect motor → turn pot & observe speed.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mt-2">
+                <div class="md:col-span-6">
+                    <p class="font-bold text-red-700 text-xs underline mb-1">12.4 Recommended Lab Measurements:</p>
+                    <table class="hand-table text-xs">
+                        <tr><th>Test Point</th><th>Instrument</th><th>Expected Reading</th></tr>
+                        <tr><td>555 V<sub>CC</sub> (Pin 8)</td><td>Multimeter</td><td>~12 V DC</td></tr>
+                        <tr><td>PWM Out (Pin 3)</td><td>Oscilloscope</td><td>Square wave (~1.43 kHz)</td></tr>
+                        <tr><td>Cap V<sub>C</sub> (Pins 2/6)</td><td>Oscilloscope</td><td>4V ↔ 8V charge/discharge</td></tr>
+                        <tr><td>Motor Current</td><td>Ammeter</td><td>Varies with duty & load</td></tr>
+                        <tr><td>MOSFET Temp</td><td>Temp Probe</td><td>Cool / within safe limit</td></tr>
+                    </table>
+                </div>
+
+                <div class="md:col-span-6">
+                    <p class="font-bold text-red-700 text-xs underline mb-1">12.5 Quick Troubleshooting Guide:</p>
+                    <table class="hand-table text-xs">
+                        <tr><th>Symptom</th><th>Likely Cause</th></tr>
+                        <tr><td>Motor doesn't spin</td><td>No supply, swapped MOSFET pins, open wire</td></tr>
+                        <tr><td>Runs full speed always</td><td>MOSFET shorted or Gate stuck HIGH</td></tr>
+                        <tr><td>No PWM at Pin 3</td><td>Wrong 555 wiring, Pin 4 LOW, dead IC</td></tr>
+                        <tr><td>Duty won't adjust</td><td>Pot or 1N4148 diodes wired wrong</td></tr>
+                        <tr><td>MOSFET overheats</td><td>High R<sub>DS(on)</sub>, poor gate drive, overload</td></tr>
+                        <tr><td>Voltage spikes / resets</td><td>Missing/bad flyback diode or decoupling</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 13: Important Engineering Checks -->
+            <h2 class="red-marker-h2 mt-3 mb-1">13. Real-World Engineering Design Checks (6 Rules)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+                <div class="rough-box p-2">
+                    <p><strong>13.1 Gate Drive:</strong> Ensure V<sub>GS</sub> fully enhances MOSFET (don't confuse V<sub>GS(th)</sub> with full ON; IRFZ24N is standard-level, works well at 12V).</p>
+                    <p class="mt-1"><strong>13.2 Stall Current:</strong> Motor stall current is much higher than 1.4A no-load → size MOSFET, diode & traces for stall!</p>
+                    <p class="mt-1"><strong>13.3 Decoupling:</strong> Place ceramic + bulk bypass caps right across 555 V<sub>CC</sub>–GND and motor supply rails.</p>
+                </div>
+                <div class="rough-box p-2">
+                    <p><strong>13.4 Flyback Diode Rating:</strong> Check forward/surge current, reverse voltage & fast recovery speed.</p>
+                    <p class="mt-1"><strong>13.5 PCB Layout:</strong> Keep high-current motor switching loop tight; isolate sensitive 555 timing nodes.</p>
+                    <p class="mt-1"><strong>13.6 EMI & Noise:</strong> Fast PWM edges cause ground bounce & false triggers → use solid ground plane & decoupling.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PAGE 7: EMBEDDED MCU CONNECTION, 20 VIVA Q&As & SUMMARY   -->
+        <!-- ========================================================= -->
+        <section class="notebook-page pt-8 pb-10 pl-12 sm:pl-16 pr-5 sm:pr-10">
+            <div class="binder-holes"><div class="hole"></div><div class="hole"></div><div class="hole"></div><div class="hole"></div></div>
+
+            <div class="flex justify-between items-center border-b-2 border-red-400/60 pb-1 mb-3 text-sm text-red-700 font-bold">
+                <span>Topic: 555 vs MCU PWM, 20 Viva Q&As & Quick Revision</span>
+                <span class="rough-circle text-xs">Page 07 / 07</span>
+            </div>
+
+            <!-- Section 14: Embedded Systems Connection -->
+            <h2 class="red-marker-h2 mb-1">14. Practical Embedded Systems Connection (555 vs STM32)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <div class="md:col-span-6">
+                    <table class="hand-table text-xs">
+                        <tr><th>Feature</th><th>555 Timer</th><th>MCU Timer (STM32/TM4C)</th></tr>
+                        <tr><td>Generation</td><td>Analog RC charging</td><td>Digital hardware counter</td></tr>
+                        <tr><td>Duty Adjust</td><td>Potentiometer</td><td>Compare register (<span class="hl-yellow">CCR</span>)</td></tr>
+                        <tr><td>Frequency</td><td>R & C values</td><td>Prescaler (<span class="hl-yellow">PSC</span>) & <span class="hl-yellow">ARR</span></td></tr>
+                        <tr><td>Closed-Loop</td><td>Needs extra op-amps</td><td>Easy via ADC + firmware</td></tr>
+                    </table>
+                </div>
+                <div class="md:col-span-6 rough-box p-2 text-xs bg-blue-50/50">
+                    <p class="font-bold text-red-700 underline">MCU Hardware Timer PWM Formulas:</p>
+                    <p class="mt-0.5">• PWM Freq: <span class="hl-yellow">f<sub>PWM</sub> = f<sub>TIM</sub> / [(PSC + 1)(ARR + 1)]</span></p>
+                    <p>• Duty Cycle: <span class="hl-yellow">D = [CCR / (ARR + 1)] × 100%</span></p>
+                    <p class="mt-0.5 italic text-blue-900">STM32 Lab: Set 1.43 kHz PWM → read Pot via ADC → update CCR → drive MOSFET!</p>
+                </div>
+            </div>
+
+            <!-- Section 15: All 20 Interview & Viva Questions -->
+            <h2 class="red-marker-h2 mt-3 mb-1">15. Top 20 Interview & Viva Questions (Rapid-Fire!)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-0.5 text-xs leading-snug">
+                <p><strong>Q1. What is PWM?</strong> Controlling average load power by varying ON time of a periodic switch.</p>
+                <p><strong>Q2. What is Duty Cycle?</strong> Percentage of total period T where signal stays HIGH.</p>
+                <p><strong>Q3. Why PWM over series resistor?</strong> Switches ON/OFF instead of wasting power continuously as heat.</p>
+                <p><strong>Q4. Role of 555 timer?</strong> Generates periodic adjustable-duty square wave to drive MOSFET.</p>
+                <p><strong>Q5. Why astable mode?</strong> Self-triggers continuously without external trigger pulses.</p>
+                <p><strong>Q6. Why three 5 kΩ resistors?</strong> Create internal voltage divider references of 1/3 V<sub>CC</sub> & 2/3 V<sub>CC</sub>.</p>
+                <p><strong>Q7. Threshold pin (Pin 6)?</strong> Resets flip-flop (Out LOW) when V<sub>C</sub> reaches 2/3 V<sub>CC</sub>.</p>
+                <p><strong>Q8. Trigger pin (Pin 2)?</strong> Sets flip-flop (Out HIGH) when V<sub>C</sub> drops below 1/3 V<sub>CC</sub>.</p>
+                <p><strong>Q9. Discharge pin (Pin 7)?</strong> Internal transistor discharges timing capacitor when Out is LOW.</p>
+                <p><strong>Q10. Why is MOSFET needed?</strong> Motor draws ~1.4A; 555 max output is only ~200mA.</p>
+                <p><strong>Q11. What is R<sub>DS(on)</sub>?</strong> Drain-to-source resistance when MOSFET is fully ON (P = I²R<sub>DS(on)</sub>).</p>
+                <p><strong>Q12. Why flyback diode?</strong> Provides safe path for inductive motor current when MOSFET turns OFF.</p>
+                <p><strong>Q13. Why two 1N4148 diodes?</strong> Separate C charge & discharge paths to vary duty cycle independently.</p>
+                <p><strong>Q14. Effect of larger C?</strong> Longer RC time constant → lower PWM frequency.</p>
+                <p><strong>Q15. Why cap on Pin 5?</strong> 0.1µF filters noise and stabilizes internal 2/3 V<sub>CC</sub> reference.</p>
+                <p><strong>Q16. Why Pin 4 tied to +V<sub>CC</sub>?</strong> RESET is active-LOW; tying HIGH keeps timer enabled.</p>
+                <p><strong>Q17. Why use an IC socket?</strong> Protects 555 from soldering heat & eases replacement.</p>
+                <p><strong>Q18. What are Gerber files?</strong> Manufacturing files defining copper, mask, silkscreen & drill layers.</p>
+                <p><strong>Q19. Frequency vs Duty cycle?</strong> Frequency = how fast cycles repeat; Duty = % time HIGH per cycle.</p>
+                <p><strong>Q20. Why 50% duty ≠ exact half RPM?</strong> Speed also depends on load torque, back-EMF, friction & R.</p>
+            </div>
+
+            <!-- Section 16 & 17: One-Sentence Summary & Learning Outcome -->
+            <div class="sticky-tip p-3 mt-3 rounded-lg border-2 border-amber-400">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="font-bold text-red-700 text-base underline">16 & 17. Golden Summary (One-Sentence Master Formula!)</h3>
+                        <p class="text-sm text-blue-950 font-bold mt-0.5">
+                            "The <span class="hl-yellow">555 timer</span> generates an adjustable PWM signal, the <span class="hl-yellow">MOSFET</span> switches motor current accordingly, and the <span class="hl-yellow">flyback diode</span> protects the circuit from inductive voltage spikes."
+                        </p>
+                        <p class="text-xs text-blue-900 mt-1">
+                            <strong>Key Formulas:</strong> T = T<sub>ON</sub> + T<sub>OFF</sub> | f = 1/T | D = (T<sub>ON</sub>/T)×100% | V<sub>AVG</sub> = D·V<sub>DC</sub> | T<sub>ON</sub> = 0.693·R<sub>chg</sub>·C | P = I²R<sub>DS(on)</sub>
+                        </p>
+                    </div>
+                    <!-- Cute Star Doodle -->
+                    <svg class="w-11 h-11 shrink-0 text-amber-600" viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="25,4 31,18 46,19 35,29 38,44 25,36 12,44 15,29 4,19 19,18" fill="#fef08a"/>
+                        <circle cx="21" cy="23" r="1.5" fill="#1e3a8a"/><circle cx="29" cy="23" r="1.5" fill="#1e3a8a"/>
+                        <path d="M21 28 Q25 32 29 28" stroke="#1e3a8a" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>
